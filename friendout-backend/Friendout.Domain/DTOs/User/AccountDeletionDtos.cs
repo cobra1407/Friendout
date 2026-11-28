@@ -10,3 +10,6 @@ public record RequestAccountDeletionDto(string Email, bool DeleteCreatedActiviti
 
 /// <summary>Request body to confirm account deletion using the token from the confirmation email.</summary>
 public record ConfirmAccountDeletionDto(string Token);
+
+/// <summary>Request body to cancel a scheduled deletion using the token from the email.</summary>
+public record CancelAccountDeletionDto(string Token);

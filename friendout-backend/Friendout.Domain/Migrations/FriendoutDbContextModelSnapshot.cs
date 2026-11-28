@@ -17,7 +17,7 @@ namespace Friendout.Domain.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.12")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
@@ -742,6 +742,19 @@ namespace Friendout.Domain.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime(6)")
                         .HasColumnName("created_at");
+
+                    b.Property<string>("DeletionCancelTokenHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)")
+                        .HasColumnName("deletion_cancel_token_hash");
+
+                    b.Property<bool>("DeletionDeleteActivities")
+                        .HasColumnType("tinyint(1)")
+                        .HasColumnName("deletion_delete_activities");
+
+                    b.Property<DateTime?>("DeletionScheduledAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("deletion_scheduled_at");
 
                     b.Property<string>("Email")
                         .HasMaxLength(191)

@@ -241,7 +241,8 @@ public class UserService : IUserService
 
     private static UserProfileDto ToProfileDto(User user)
     {
-        return new UserProfileDto(user.Name, user.Email, user.AvatarUrl, !string.IsNullOrEmpty(user.AvatarUrl));
+        return new UserProfileDto(user.Name, user.Email, user.AvatarUrl, !string.IsNullOrEmpty(user.AvatarUrl),
+            user.DeletionScheduledAt);
     }
 
     /// <summary>

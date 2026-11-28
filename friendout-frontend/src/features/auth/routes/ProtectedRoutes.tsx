@@ -2,6 +2,7 @@ import { Outlet, Navigate } from "react-router";
 import { Spinner } from "@/components/ui/spinner";
 import { useAuth } from "../hooks/useAuth";
 import { RateLimitScreen } from "@/features/error/components/RateLimitScreen";
+import { PendingDeletionBanner } from "@/features/preferences/components/PendingDeletionBanner";
 
 export const ProtectedRoutes = () => {
   const { loading, isAuthenticated, isRateLimited } = useAuth();
@@ -18,7 +19,12 @@ export const ProtectedRoutes = () => {
 
   if (!isAuthenticated) return <Navigate to="/login" replace />;
 
-  return <Outlet />;
+  return (
+    <>
+      <PendingDeletionBanner />
+      <Outlet />
+    </>
+  );
 };
 
 export default ProtectedRoutes;

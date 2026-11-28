@@ -1,16 +1,13 @@
 using friendout_backend;
-using friendout_backend.Jobs;
 using Friendout.Domain.Context;
 using Friendout.Infrastructure;
 using Friendout.Infrastructure.WebSocketHub;
 using friendout_backend.Controller;
 using friendout_backend.Extensions;
 using friendout_backend.Helpers;
-using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
 using friendout_backend.Converters;
 using Microsoft.EntityFrameworkCore;
-using Quartz;
 
 // -------------------------------------------------------
 // Environment variables (.env / .env.local)

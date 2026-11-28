@@ -1,4 +1,6 @@
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using friendout_backend.Helpers;
 using friendout_backend.Mappers;
 using friendout_backend.RequestModels.User;
 using Friendout.Domain.DTOs.User;
@@ -18,9 +20,17 @@ public class UserProfileController : ControllerBase
 {
     private readonly IUserService _userService;
 
-    public UserProfileController(IUserService userService)
+    private readonly IAccountDeletionService _accountDeletionService;
+    private readonly ITokenBlacklistService _blacklist;
+
+    public UserProfileController(
+        IUserService userService,
+        IAccountDeletionService accountDeletionService,
+        ITokenBlacklistService blacklist)
     {
         _userService = userService;
+        _accountDeletionService = accountDeletionService;
+        _blacklist = blacklist;
     }
 
     /// <summary>
@@ -60,6 +70,58 @@ public class UserProfileController : ControllerBase
             return BadRequest(result.ErrorMessage);
 
         return Ok(result.Data);
+    }
+
+    /// <summary>
+    /// Schedules the deletion of the authenticated user's account and personal data, then ends the session.
+    /// </summary>
+    /// <param name="deleteCreatedActivities">
+    /// If true, activities created by the user are deleted even when others take part in them.
+    /// Otherwise those are kept without an owner.
+    /// </param>
+    [HttpDelete("profile/me")]
+    [ProducesResponseType(200)]
+    [ProducesResponseType(400)]
+    [ProducesResponseType(401)]
+    public async Task<IActionResult> DeleteMyAccount([FromQuery] bool deleteCreatedActivities = false)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized("User ID not found in token");
+
+        var result = await _accountDeletionService.ScheduleDeletionAsync(userId, deleteCreatedActivities);
+        if (!result.IsSuccess)
+            return BadRequest(new { error = result.ErrorMessage });
+
+        // Refresh tokens have been revoked; the current access token must be blacklisted
+        // too, otherwise it stays valid until it expires.
+        var jti = User.FindFirstValue(JwtRegisteredClaimNames.Jti);
+        if (jti != null)
+            _blacklist.Invalidate(jti, DateTime.UtcNow.AddMinutes(15));
+
+        AuthCookies.Delete(HttpContext);
+
+        return Ok(new { scheduledAt = result.Data!.ScheduledAt });
+    }
+
+    /// <summary>
+    /// Cancels the pending deletion of the authenticated user's account.
+    /// </summary>
+    [HttpPost("profile/me/deletion/cancel")]
+    [ProducesResponseType(204)]
+    [ProducesResponseType(400)]
+    [ProducesResponseType(401)]
+    public async Task<IActionResult> CancelMyAccountDeletion()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized("User ID not found in token");
+
+        var result = await _accountDeletionService.CancelDeletionAsync(userId);
+        if (!result.IsSuccess)
+            return BadRequest(new { error = result.ErrorMessage });
+
+        return NoContent();
     }
 
     /// <summary>

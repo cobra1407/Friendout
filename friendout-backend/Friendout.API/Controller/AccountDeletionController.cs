@@ -60,6 +60,26 @@ public class AccountDeletionController : ControllerBase
         if (!result.IsSuccess)
             return BadRequest(new { error = result.ErrorMessage });
 
-        return Ok();
+        // Never return the cancel token: it is only sent by email.
+        return Ok(new { scheduledAt = result.Data!.ScheduledAt });
+    }
+
+    /// <summary>
+    /// Cancels a scheduled deletion using the token from the email.
+    /// </summary>
+    [HttpPost("account-deletion/cancel")]
+    [ProducesResponseType(204)]
+    [ProducesResponseType(400)]
+    public async Task<IActionResult> CancelDeletion([FromBody] CancelAccountDeletionDto dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto.Token))
+            return BadRequest(new { error = "token_required" });
+
+        var result = await _accountDeletionService.CancelDeletionByTokenAsync(dto.Token);
+
+        if (!result.IsSuccess)
+            return BadRequest(new { error = result.ErrorMessage });
+
+        return NoContent();
     }
 }

@@ -29,6 +29,16 @@ public static class QuartzExtensions
                     .WithIdentity("OrphanedActivityCleanup-trigger")
                     .WithCronSchedule("0 30 3 * * ?") // once a day at 3:30 AM
                 );
+
+                var accountDeletionJobKey = new JobKey("ScheduledAccountDeletion");
+
+                q.AddJob<ScheduledAccountDeletionJob>(opts => opts.WithIdentity(accountDeletionJobKey));
+
+                q.AddTrigger(opts => opts
+                    .ForJob(accountDeletionJobKey)
+                    .WithIdentity("ScheduledAccountDeletion-trigger")
+                    .WithCronSchedule("0 15 * * * ?") // every hour at quarter past
+                );
             })
             .AddQuartzHostedService(options =>
             {

@@ -124,6 +124,7 @@ public class EmailNotificationStrategy : INotificationStrategy
                 NotificationType.InvitationReceived    => "Vous avez été invité à une activité",
                 NotificationType.AccountDeleted        => "Votre compte Friendout a été supprimé",
                 NotificationType.AccountDeletionRequested => "Confirmez la suppression de votre compte Friendout",
+                NotificationType.AccountDeletionScheduled => "La suppression de votre compte Friendout est programmée",
                 _                                      => "Notification de Friendout"
             };
         }
@@ -139,6 +140,7 @@ public class EmailNotificationStrategy : INotificationStrategy
             NotificationType.InvitationReceived    => "You've been invited to an activity",
             NotificationType.AccountDeleted        => "Your Friendout account has been deleted",
             NotificationType.AccountDeletionRequested => "Confirm deletion of your Friendout account",
+            NotificationType.AccountDeletionScheduled => "Your Friendout account is scheduled for deletion",
             _                                      => "Notification from Friendout"
         };
     }

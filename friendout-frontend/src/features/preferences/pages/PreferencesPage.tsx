@@ -10,6 +10,7 @@ import { useProfile } from "@/features/preferences/hooks/useProfile"
 import { PreferencesProfileSection } from "@/features/preferences/components/PreferencesProfileSection"
 import { PreferencesThemeSection } from "@/features/preferences/components/PreferencesThemeSection"
 import { PreferencesNotificationsSection } from "@/features/preferences/components/PreferencesNotificationsSection"
+import { PreferencesDangerZoneSection } from "@/features/preferences/components/PreferencesDangerZoneSection"
 import type { SupportedLocale } from "@/features/preferences/types/preferences.type"
 
 export default function PreferencesPage() {
@@ -105,6 +106,8 @@ export default function PreferencesPage() {
                         onChangeAccessRequestAlerts={handleAccessRequestAlertsChange}
                     />
                 </div>
+
+                <PreferencesDangerZoneSection />
             </div>
         </ActivityLayout>
     )

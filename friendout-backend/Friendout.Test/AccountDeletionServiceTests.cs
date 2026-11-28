@@ -1,10 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using FluentAssertions;
 using Friendout.Domain.Context;
 using Friendout.Domain.Enums;
 using Friendout.Domain.Models;
+using Friendout.Infrastructure.Enums;
 using Friendout.Infrastructure.Interfaces;
 using Friendout.Infrastructure.Options;
 using Friendout.Infrastructure.Services;
@@ -35,13 +37,29 @@ public class AccountDeletionServiceTests
             => Task.CompletedTask;
     }
 
-    private static IAccountDeletionService CreateService(FriendoutDbContext db)
+    internal sealed class FileServiceSpy : IFileService
+    {
+        public List<(string FileName, FileCategory Category)> Deleted { get; } = new();
+
+        public Task<string> SaveFileAsync(FileUpload file, FileCategory category) => throw new NotSupportedException();
+        public string GetFileUrl(string fileName, FileCategory category) => throw new NotSupportedException();
+        public string GetFilePath(string fileName, FileCategory category) => throw new NotSupportedException();
+
+        public Task DeleteFileAsync(string fileName, FileCategory category)
+        {
+            Deleted.Add((fileName, category));
+            return Task.CompletedTask;
+        }
+    }
+
+    private static IAccountDeletionService CreateService(FriendoutDbContext db, IFileService? files = null)
         => new AccountDeletionService(
             db,
             NullNotificationDispatcher.Instance,
             NullAppLogService.Instance,
             Options.Create(new AppOptions { Url = "https://localhost" }),
-            new ConfigurationBuilder().Build());
+            new ConfigurationBuilder().Build(),
+            files ?? new FileServiceSpy());
 
     /// <summary>Minimal valid Activity for tests — Localisation is required by the model.</summary>
     private static Activity CreateActivity(string createdBy) => new()
@@ -56,6 +74,74 @@ public class AccountDeletionServiceTests
     // -------------------------
     // DeleteUserDataAsync
     // -------------------------
+
+    [Test]
+    public async Task DeleteUserData_ReturnsFailure_WhenUserIsTheLastAdmin()
+    {
+        await using var db = TestDbContextFactory.CreateInMemoryContext(nameof(DeleteUserData_ReturnsFailure_WhenUserIsTheLastAdmin));
+        db.Users.Add(new User { Id = "admin", Name = "Admin", Role = UserRole.Admin });
+        await db.SaveChangesAsync();
+
+        var result = await CreateService(db).DeleteUserDataAsync("admin", false);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorMessage.Should().Be("last_admin");
+        db.Users.Should().ContainSingle(u => u.Id == "admin");
+    }
+
+    [Test]
+    public async Task DeleteUserData_RemovesUploadedFiles_AndAccessRequests()
+    {
+        await using var db = TestDbContextFactory.CreateInMemoryContext(nameof(DeleteUserData_RemovesUploadedFiles_AndAccessRequests));
+        db.Users.Add(new User
+        {
+            Id = "u1", Name = "User", Email = "user@example.com",
+            AvatarUrl = "https://localhost/uploads/users/avatars/me.webp"
+        });
+        var activity = CreateActivity("u1");
+        activity.Image = new Image
+        {
+            Url = "https://localhost/uploads/activities/images/hike.webp", Name = "hike", CreatedBy = "u1"
+        };
+        db.Activities.Add(activity);
+        db.AccessRequests.Add(new AccessRequest { Email = "User@example.com" });
+        db.AccessRequests.Add(new AccessRequest { Email = "other@example.com" });
+        await db.SaveChangesAsync();
+        var files = new FileServiceSpy();
+
+        var result = await CreateService(db, files).DeleteUserDataAsync("u1", false);
+
+        result.IsSuccess.Should().BeTrue();
+        files.Deleted.Should().BeEquivalentTo(new[]
+        {
+            ("me.webp", FileCategory.UserAvatar),
+            ("hike.webp", FileCategory.ActivityImage)
+        });
+        db.Images.Should().BeEmpty();
+        db.AccessRequests.Should().ContainSingle(r => r.Email == "other@example.com");
+    }
+
+    [Test]
+    public async Task DeleteUserData_KeepsImage_OfAnOrphanedActivity_AndIgnoresExternalAvatar()
+    {
+        await using var db = TestDbContextFactory.CreateInMemoryContext(nameof(DeleteUserData_KeepsImage_OfAnOrphanedActivity_AndIgnoresExternalAvatar));
+        db.Users.Add(new User { Id = "u1", Name = "User", AvatarUrl = "https://cdn.discordapp.com/avatars/1/a.png" });
+        db.Users.Add(new User { Id = "u2", Name = "Other" });
+        var activity = CreateActivity("u1");
+        activity.Image = new Image
+        {
+            Url = "https://localhost/uploads/activities/images/hike.webp", Name = "hike", CreatedBy = "u1"
+        };
+        db.Activities.Add(activity);
+        db.UserParticipation.Add(new UserParticipation { ActivityId = activity.Id, UserId = "u2" });
+        await db.SaveChangesAsync();
+        var files = new FileServiceSpy();
+
+        await CreateService(db, files).DeleteUserDataAsync("u1", false);
+
+        files.Deleted.Should().BeEmpty();
+        db.Images.Should().ContainSingle();
+    }
 
     [Test]
     public async Task DeleteUserData_ReturnsFailure_WhenUserNotFound()
@@ -259,9 +345,9 @@ public class AccountDeletionServiceTests
     }
 
     [Test]
-    public async Task ConfirmDeletion_DeletesTheUser_UsingTheChoiceStoredAtRequestTime()
+    public async Task ConfirmDeletion_SchedulesTheDeletion_UsingTheChoiceStoredAtRequestTime()
     {
-        await using var db = TestDbContextFactory.CreateInMemoryContext(nameof(ConfirmDeletion_DeletesTheUser_UsingTheChoiceStoredAtRequestTime));
+        await using var db = TestDbContextFactory.CreateInMemoryContext(nameof(ConfirmDeletion_SchedulesTheDeletion_UsingTheChoiceStoredAtRequestTime));
         var organizer   = new User { Name = "Organizer", Email = "organizer@example.com" };
         var participant = new User { Name = "Participant" };
         db.Users.AddRange(organizer, participant);
@@ -280,7 +366,118 @@ public class AccountDeletionServiceTests
         var result = await CreateService(db).ConfirmDeletionAsync("valid-token");
 
         result.IsSuccess.Should().BeTrue();
-        db.Users.Should().ContainSingle().Which.Id.Should().Be(participant.Id);
-        db.Activities.Should().BeEmpty("the stored choice was to delete created activities, even shared ones");
+        organizer.DeletionScheduledAt.Should().BeAfter(DateTime.UtcNow);
+        organizer.DeletionDeleteActivities.Should().BeTrue();
+        db.Users.Should().HaveCount(2, "nothing is deleted before the grace period is over");
+        db.Activities.Should().ContainSingle();
+        db.AccountDeletionRequests.Should().BeEmpty("the confirmation link is single-use");
+    }
+
+    // -------------------------
+    // Scheduled deletion
+    // -------------------------
+
+    [Test]
+    public async Task ScheduleDeletion_KeepsTheAccount_RevokesRefreshTokens_AndStoresOnlyTheTokenHash()
+    {
+        await using var db = TestDbContextFactory.CreateInMemoryContext(nameof(ScheduleDeletion_KeepsTheAccount_RevokesRefreshTokens_AndStoresOnlyTheTokenHash));
+        var user = new User { Name = "Solo", Email = "solo@example.com" };
+        db.Users.Add(user);
+        db.RefreshTokens.Add(new RefreshToken { Token = "tok-1", UserId = user.Id, ExpiresAt = DateTime.UtcNow.AddDays(30) });
+        await db.SaveChangesAsync();
+
+        var result = await CreateService(db).ScheduleDeletionAsync(user.Id, true);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Data!.ScheduledAt.Should().BeCloseTo(DateTime.UtcNow.AddDays(7), TimeSpan.FromMinutes(1));
+        result.Data.CancelToken.Should().NotBeNullOrEmpty();
+        user.DeletionCancelTokenHash.Should().NotBeNull().And.NotBe(result.Data.CancelToken);
+        user.DeletionDeleteActivities.Should().BeTrue();
+        db.Users.Should().ContainSingle();
+        db.RefreshTokens.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task ScheduleDeletion_DoesNotChangeAPendingDeletion()
+    {
+        await using var db = TestDbContextFactory.CreateInMemoryContext(nameof(ScheduleDeletion_DoesNotChangeAPendingDeletion));
+        var user = new User { Name = "Solo" };
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
+        var service = CreateService(db);
+        var first = await service.ScheduleDeletionAsync(user.Id, false);
+
+        var second = await service.ScheduleDeletionAsync(user.Id, true);
+
+        second.Data!.ScheduledAt.Should().Be(first.Data!.ScheduledAt);
+        second.Data.CancelToken.Should().BeNull();
+        user.DeletionDeleteActivities.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task ScheduleDeletion_ReturnsFailure_WhenTheOtherAdminIsAlreadyPending()
+    {
+        await using var db = TestDbContextFactory.CreateInMemoryContext(nameof(ScheduleDeletion_ReturnsFailure_WhenTheOtherAdminIsAlreadyPending));
+        db.Users.Add(new User { Id = "a1", Name = "Alice", Role = UserRole.Admin });
+        db.Users.Add(new User { Id = "a2", Name = "Bob", Role = UserRole.Admin });
+        await db.SaveChangesAsync();
+        var service = CreateService(db);
+        await service.ScheduleDeletionAsync("a1", false);
+
+        var result = await service.ScheduleDeletionAsync("a2", false);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorMessage.Should().Be("last_admin");
+    }
+
+    [Test]
+    public async Task CancelDeletionByToken_ClearsThePendingDeletion_Once()
+    {
+        await using var db = TestDbContextFactory.CreateInMemoryContext(nameof(CancelDeletionByToken_ClearsThePendingDeletion_Once));
+        var user = new User { Name = "Solo" };
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
+        var service = CreateService(db);
+        var scheduled = await service.ScheduleDeletionAsync(user.Id, true);
+
+        var result = await service.CancelDeletionByTokenAsync(scheduled.Data!.CancelToken!);
+        var again = await service.CancelDeletionByTokenAsync(scheduled.Data.CancelToken!);
+
+        result.IsSuccess.Should().BeTrue();
+        again.IsSuccess.Should().BeFalse();
+        user.DeletionScheduledAt.Should().BeNull();
+        user.DeletionCancelTokenHash.Should().BeNull();
+        user.DeletionDeleteActivities.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task CancelDeletionByToken_ReturnsFailure_WhenTheDateHasPassed()
+    {
+        await using var db = TestDbContextFactory.CreateInMemoryContext(nameof(CancelDeletionByToken_ReturnsFailure_WhenTheDateHasPassed));
+        var user = new User { Name = "Solo" };
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
+        var service = CreateService(db);
+        var scheduled = await service.ScheduleDeletionAsync(user.Id, false);
+        user.DeletionScheduledAt = DateTime.UtcNow.AddMinutes(-1);
+        await db.SaveChangesAsync();
+
+        var result = await service.CancelDeletionByTokenAsync(scheduled.Data!.CancelToken!);
+
+        result.ErrorMessage.Should().Be("invalid_or_expired_token");
+        user.DeletionScheduledAt.Should().NotBeNull();
+    }
+
+    [Test]
+    public async Task CancelDeletion_ReturnsFailure_WhenNothingIsScheduled()
+    {
+        await using var db = TestDbContextFactory.CreateInMemoryContext(nameof(CancelDeletion_ReturnsFailure_WhenNothingIsScheduled));
+        var user = new User { Name = "Solo" };
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
+
+        var result = await CreateService(db).CancelDeletionAsync(user.Id);
+
+        result.ErrorMessage.Should().Be("not_scheduled");
     }
 }

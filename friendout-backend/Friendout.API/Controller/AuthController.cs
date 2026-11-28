@@ -1,5 +1,6 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using friendout_backend.Helpers;
 using Friendout.Domain.Context;
 using Friendout.Infrastructure.Interfaces;
 using Friendout.Infrastructure.Services;
@@ -184,26 +185,7 @@ public class AuthController : ControllerBase
         if (!string.IsNullOrEmpty(rawRefreshToken))
             await _refreshTokenService.RevokeAsync(rawRefreshToken);
 
-        var isHttps = HttpContext.Request.IsHttps ||
-            string.Equals(
-                HttpContext.Request.Headers["X-Forwarded-Proto"],
-                "https",
-                StringComparison.OrdinalIgnoreCase);
-
-        Response.Cookies.Delete("auth_token", new CookieOptions
-        {
-            HttpOnly = true,
-            Secure = isHttps,
-            SameSite = SameSiteMode.Lax
-        });
-
-        Response.Cookies.Delete("refresh_token", new CookieOptions
-        {
-            HttpOnly = true,
-            Secure = isHttps,
-            SameSite = SameSiteMode.Lax,
-            Path = "/api/auth"
-        });
+        AuthCookies.Delete(HttpContext);
 
         return Ok();
     }

@@ -35,5 +35,9 @@ public enum NotificationType
     AccessRequestReceived,
 
     /// <summary>General-purpose fallback notification.</summary>
-    General
+    General,
+
+    /// <summary>Triggered when an account deletion has been scheduled. Carries the date and the
+    /// cancellation link.</summary>
+    AccountDeletionScheduled
 }

@@ -19,4 +19,11 @@ export const accountDeletionApi = {
      */
     confirmDeletion: (token: string) =>
         api.post("/account-deletion/confirm", { token }),
+
+    /**
+     * Cancels a scheduled deletion using the token from the email.
+     * Rejects if the token is invalid or the scheduled date has passed.
+     */
+    cancelDeletion: (token: string) =>
+        api.post("/account-deletion/cancel", { token }),
 };

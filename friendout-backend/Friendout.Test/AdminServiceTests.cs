@@ -84,7 +84,8 @@ public class AdminServiceTests
             NullNotificationDispatcher.Instance,
             NullAppLogService.Instance,
             Options.Create(new AppOptions { Url = "https://localhost" }),
-            new ConfigurationBuilder().Build());
+            new ConfigurationBuilder().Build(),
+            new AccountDeletionServiceTests.FileServiceSpy());
 
     private static AdminService CreateService(FriendoutDbContext db)
         => new(db, NullAppLogService.Instance, new HttpContextAccessor(), NullNotificationDispatcher.Instance, FakeSettingsService.Instance, CreateAccountDeletionService(db), Options.Create(new AppOptions { Url = "https://localhost" }));

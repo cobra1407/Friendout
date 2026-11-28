@@ -6,6 +6,7 @@ import { ThemeProvider } from '@/contexts/ThemeContext'
 import { ActivitiesPage } from '@/features/activity/pages/ActivitiesPage'
 import { LoginPage } from '@/features/auth/pages/loginpage'
 import { AccountDeletionConfirmPage } from '@/features/auth/pages/AccountDeletionConfirmPage'
+import { AccountDeletionCancelPage } from '@/features/auth/pages/AccountDeletionCancelPage'
 import { Toaster } from 'sonner'
 import { useAuth } from "@/features/auth/hooks/useAuth"
 import { useEffect } from 'react'
@@ -53,6 +54,7 @@ function App() {
                     <Routes>
                         <Route path="/login" element={<LoginPage />} />
                         <Route path="/account-deletion/confirm" element={<AccountDeletionConfirmPage />} />
+                        <Route path="/account-deletion/cancel" element={<AccountDeletionCancelPage />} />
                         <Route path="/share/:shareToken" element={<PublicActivityPage />} />
                         <Route element={<ProtectedRoutes />}>
                             <Route path="/" element={<ActivitiesPage />} />
