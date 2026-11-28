@@ -3,6 +3,7 @@ export interface UserProfile {
     email: string | null
     avatarUrl: string | null
     hasCustomAvatar: boolean
+    deletionScheduledAt: string | null
 }
 
 export interface UpdateUserProfilePayload {
