@@ -33,9 +33,10 @@ public interface IAccountDeletionService
 
     /// <summary>
     /// Confirms a deletion request using the token from the confirmation email, applying
-    /// the deleteCreatedActivities choice captured when the request was made.
+    /// the deleteCreatedActivities choice captured when the request was made. The deletion is
+    /// scheduled (see ScheduleDeletionAsync), not applied immediately. The link is single-use.
     /// </summary>
-    Task<ServiceResult<bool>> ConfirmDeletionAsync(string token);
+    Task<ServiceResult<ScheduledDeletion>> ConfirmDeletionAsync(string token);
 
     /// <summary>
     /// Shared cleanup logic used by the email flow above, the in-app "delete my account"

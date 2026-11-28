@@ -9,7 +9,8 @@ public record UserProfileDto(
     string Name,
     string? Email,
     string? AvatarUrl,
-    bool HasCustomAvatar
+    bool HasCustomAvatar,
+    System.DateTime? DeletionScheduledAt = null
 );
 
 /// <summary>Payload to update the editable parts of a user's profile (name only for now).</summary>

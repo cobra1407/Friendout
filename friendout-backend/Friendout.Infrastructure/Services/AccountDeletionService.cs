@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
@@ -106,15 +107,25 @@ public class AccountDeletionService : IAccountDeletionService
     }
 
     /// <inheritdoc />
-    public async Task<ServiceResult<bool>> ConfirmDeletionAsync(string token)
+    public async Task<ServiceResult<ScheduledDeletion>> ConfirmDeletionAsync(string token)
     {
         var request = await _db.AccountDeletionRequests
             .FirstOrDefaultAsync(r => r.Token == token);
 
         if (request is null || request.ExpiresAt < DateTime.UtcNow)
-            return ServiceResult<bool>.Failure("invalid_or_expired_token");
+            return ServiceResult<ScheduledDeletion>.Failure("invalid_or_expired_token");
 
-        return await DeleteUserDataAsync(request.UserId, request.DeleteCreatedActivities);
+        var result = await ScheduleDeletionAsync(request.UserId, request.DeleteCreatedActivities);
+
+        // The link is single-use: otherwise it could schedule the deletion again after a cancellation.
+        if (result.IsSuccess)
+        {
+            _db.AccountDeletionRequests.RemoveRange(
+                await _db.AccountDeletionRequests.Where(r => r.UserId == request.UserId).ToListAsync());
+            await _db.SaveChangesAsync();
+        }
+
+        return result;
     }
 
     /// <inheritdoc />
@@ -255,6 +266,8 @@ public class AccountDeletionService : IAccountDeletionService
         await _appLog.LogInfoAsync("AccountDeletion",
             $"Deletion of user {userId} scheduled for {scheduledAt:u}");
 
+        await SendScheduledEmailAsync(user, scheduledAt, cancelToken);
+
         return ServiceResult<ScheduledDeletion>.Success(new ScheduledDeletion(scheduledAt, cancelToken));
     }
 
@@ -283,6 +296,37 @@ public class AccountDeletionService : IAccountDeletionService
 
         await ClearScheduledDeletionAsync(user);
         return ServiceResult<bool>.Success(true);
+    }
+
+    private async Task SendScheduledEmailAsync(User user, DateTime scheduledAt, string cancelToken)
+    {
+        if (string.IsNullOrEmpty(user.Email))
+            return;
+
+        var locale = await _db.UserPreferences
+            .Where(p => p.UserId == user.Id)
+            .Select(p => p.Locale)
+            .FirstOrDefaultAsync() ?? "en";
+
+        var cancelBaseUrl = _configuration["Frontend:AccountDeletionCancelUrl"]
+            ?? $"{_appOptions.Url}/account-deletion/cancel";
+        var dateFormat = locale == "fr" ? "dd/MM/yyyy HH:mm 'UTC'" : "yyyy-MM-dd HH:mm 'UTC'";
+
+        // Guid.Empty + RecipientEmail: this security email ignores notification preferences.
+        _ = _notificationDispatcher.DispatchNotificationAsync(
+            Guid.Empty,
+            NotificationType.AccountDeletionScheduled,
+            new Dictionary<string, string>
+            {
+                { "RecipientEmail", user.Email },
+                { "UserName", user.Name },
+                { "UserEmail", user.Email },
+                { "DeletionDate", scheduledAt.ToString(dateFormat, CultureInfo.InvariantCulture) },
+                { "CancelUrl", $"{cancelBaseUrl}?token={Uri.EscapeDataString(cancelToken)}" },
+                { "AppUrl", _appOptions.Url },
+                { "Locale", locale }
+            }
+        );
     }
 
     private async Task ClearScheduledDeletionAsync(User user)

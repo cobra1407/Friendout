@@ -73,14 +73,14 @@ public class UserProfileController : ControllerBase
     }
 
     /// <summary>
-    /// Permanently deletes the authenticated user's account and personal data, then ends the session.
+    /// Schedules the deletion of the authenticated user's account and personal data, then ends the session.
     /// </summary>
     /// <param name="deleteCreatedActivities">
     /// If true, activities created by the user are deleted even when others take part in them.
     /// Otherwise those are kept without an owner.
     /// </param>
     [HttpDelete("profile/me")]
-    [ProducesResponseType(204)]
+    [ProducesResponseType(200)]
     [ProducesResponseType(400)]
     [ProducesResponseType(401)]
     public async Task<IActionResult> DeleteMyAccount([FromQuery] bool deleteCreatedActivities = false)
@@ -89,17 +89,37 @@ public class UserProfileController : ControllerBase
         if (string.IsNullOrEmpty(userId))
             return Unauthorized("User ID not found in token");
 
-        var result = await _accountDeletionService.DeleteUserDataAsync(userId, deleteCreatedActivities);
+        var result = await _accountDeletionService.ScheduleDeletionAsync(userId, deleteCreatedActivities);
         if (!result.IsSuccess)
             return BadRequest(new { error = result.ErrorMessage });
 
-        // Refresh tokens were removed with the account; the current access token must be
-        // blacklisted too, otherwise it stays valid until it expires.
+        // Refresh tokens have been revoked; the current access token must be blacklisted
+        // too, otherwise it stays valid until it expires.
         var jti = User.FindFirstValue(JwtRegisteredClaimNames.Jti);
         if (jti != null)
             _blacklist.Invalidate(jti, DateTime.UtcNow.AddMinutes(15));
 
         AuthCookies.Delete(HttpContext);
+
+        return Ok(new { scheduledAt = result.Data!.ScheduledAt });
+    }
+
+    /// <summary>
+    /// Cancels the pending deletion of the authenticated user's account.
+    /// </summary>
+    [HttpPost("profile/me/deletion/cancel")]
+    [ProducesResponseType(204)]
+    [ProducesResponseType(400)]
+    [ProducesResponseType(401)]
+    public async Task<IActionResult> CancelMyAccountDeletion()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized("User ID not found in token");
+
+        var result = await _accountDeletionService.CancelDeletionAsync(userId);
+        if (!result.IsSuccess)
+            return BadRequest(new { error = result.ErrorMessage });
 
         return NoContent();
     }

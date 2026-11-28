@@ -345,9 +345,9 @@ public class AccountDeletionServiceTests
     }
 
     [Test]
-    public async Task ConfirmDeletion_DeletesTheUser_UsingTheChoiceStoredAtRequestTime()
+    public async Task ConfirmDeletion_SchedulesTheDeletion_UsingTheChoiceStoredAtRequestTime()
     {
-        await using var db = TestDbContextFactory.CreateInMemoryContext(nameof(ConfirmDeletion_DeletesTheUser_UsingTheChoiceStoredAtRequestTime));
+        await using var db = TestDbContextFactory.CreateInMemoryContext(nameof(ConfirmDeletion_SchedulesTheDeletion_UsingTheChoiceStoredAtRequestTime));
         var organizer   = new User { Name = "Organizer", Email = "organizer@example.com" };
         var participant = new User { Name = "Participant" };
         db.Users.AddRange(organizer, participant);
@@ -366,7 +366,10 @@ public class AccountDeletionServiceTests
         var result = await CreateService(db).ConfirmDeletionAsync("valid-token");
 
         result.IsSuccess.Should().BeTrue();
-        db.Users.Should().ContainSingle().Which.Id.Should().Be(participant.Id);
-        db.Activities.Should().BeEmpty("the stored choice was to delete created activities, even shared ones");
+        organizer.DeletionScheduledAt.Should().BeAfter(DateTime.UtcNow);
+        organizer.DeletionDeleteActivities.Should().BeTrue();
+        db.Users.Should().HaveCount(2, "nothing is deleted before the grace period is over");
+        db.Activities.Should().ContainSingle();
+        db.AccountDeletionRequests.Should().BeEmpty("the confirmation link is single-use");
     }
 }
