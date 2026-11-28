@@ -1,8 +1,15 @@
+using System;
 using System.Threading.Tasks;
 using Friendout.Domain.DTOs.User;
 using Friendout.Infrastructure.Services;
 
 namespace Friendout.Infrastructure.Interfaces;
+
+/// <summary>
+/// A pending account deletion. CancelToken is the raw token to send by email; it is only
+/// returned when the deletion has just been scheduled.
+/// </summary>
+public record ScheduledDeletion(DateTime ScheduledAt, string? CancelToken);
 
 /// <summary>
 /// Handles the out-of-band (no-login-required) account deletion flow.
@@ -51,4 +58,23 @@ public interface IAccountDeletionService
     ///     the user was the only one involved, since nothing is left to preserve.
     /// </summary>
     Task<ServiceResult<bool>> DeleteUserDataAsync(string userId, bool deleteCreatedActivities);
+
+    /// <summary>
+    /// Schedules the account for deletion after the grace period and revokes its refresh tokens.
+    /// If a deletion is already pending, nothing changes: the existing date is returned and
+    /// CancelToken is null. Fails with "not_found", or "last_admin" if no other administrator
+    /// would remain (administrators with a pending deletion do not count).
+    /// </summary>
+    Task<ServiceResult<ScheduledDeletion>> ScheduleDeletionAsync(string userId, bool deleteCreatedActivities);
+
+    /// <summary>
+    /// Cancels the pending deletion of a signed-in user. Fails with "not_found" or "not_scheduled".
+    /// </summary>
+    Task<ServiceResult<bool>> CancelDeletionAsync(string userId);
+
+    /// <summary>
+    /// Cancels a pending deletion using the token sent by email, as long as the scheduled date
+    /// has not passed. Fails with "invalid_or_expired_token".
+    /// </summary>
+    Task<ServiceResult<bool>> CancelDeletionByTokenAsync(string token);
 }

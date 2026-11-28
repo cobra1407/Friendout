@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography;
+using System.Text;
 using System.Threading.Tasks;
 using Friendout.Domain.Context;
 using Friendout.Domain.DTOs.User;
@@ -30,6 +31,7 @@ public class AccountDeletionService : IAccountDeletionService
     private readonly IConfiguration _configuration;
     private readonly IFileService _fileService;
     private const int TokenLifetimeHours = 1;
+    private const int GracePeriodDays = 7;
 
     public AccountDeletionService(
         FriendoutDbContext db,
@@ -222,6 +224,79 @@ public class AccountDeletionService : IAccountDeletionService
 
         return ServiceResult<bool>.Success(true);
     }
+
+    /// <inheritdoc />
+    public async Task<ServiceResult<ScheduledDeletion>> ScheduleDeletionAsync(
+        string userId, bool deleteCreatedActivities)
+    {
+        var user = await _db.Users.FindAsync(userId);
+        if (user is null)
+            return ServiceResult<ScheduledDeletion>.Failure("not_found");
+
+        // A new request never postpones or changes a pending deletion.
+        if (user.DeletionScheduledAt is { } pendingDate)
+            return ServiceResult<ScheduledDeletion>.Success(new ScheduledDeletion(pendingDate, null));
+
+        if (user.Role == UserRole.Admin &&
+            !await _db.Users.AnyAsync(u =>
+                u.Role == UserRole.Admin && u.Id != userId && u.DeletionScheduledAt == null))
+            return ServiceResult<ScheduledDeletion>.Failure("last_admin");
+
+        var cancelToken = GenerateSecureToken();
+        var scheduledAt = DateTime.UtcNow.AddDays(GracePeriodDays);
+
+        user.DeletionScheduledAt = scheduledAt;
+        user.DeletionDeleteActivities = deleteCreatedActivities;
+        user.DeletionCancelTokenHash = HashToken(cancelToken);
+
+        _db.RefreshTokens.RemoveRange(await _db.RefreshTokens.Where(t => t.UserId == userId).ToListAsync());
+        await _db.SaveChangesAsync();
+
+        await _appLog.LogInfoAsync("AccountDeletion",
+            $"Deletion of user {userId} scheduled for {scheduledAt:u}");
+
+        return ServiceResult<ScheduledDeletion>.Success(new ScheduledDeletion(scheduledAt, cancelToken));
+    }
+
+    /// <inheritdoc />
+    public async Task<ServiceResult<bool>> CancelDeletionAsync(string userId)
+    {
+        var user = await _db.Users.FindAsync(userId);
+        if (user is null)
+            return ServiceResult<bool>.Failure("not_found");
+
+        if (user.DeletionScheduledAt is null)
+            return ServiceResult<bool>.Failure("not_scheduled");
+
+        await ClearScheduledDeletionAsync(user);
+        return ServiceResult<bool>.Success(true);
+    }
+
+    /// <inheritdoc />
+    public async Task<ServiceResult<bool>> CancelDeletionByTokenAsync(string token)
+    {
+        var hash = HashToken(token);
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.DeletionCancelTokenHash == hash);
+
+        if (user?.DeletionScheduledAt is null || user.DeletionScheduledAt <= DateTime.UtcNow)
+            return ServiceResult<bool>.Failure("invalid_or_expired_token");
+
+        await ClearScheduledDeletionAsync(user);
+        return ServiceResult<bool>.Success(true);
+    }
+
+    private async Task ClearScheduledDeletionAsync(User user)
+    {
+        user.DeletionScheduledAt = null;
+        user.DeletionDeleteActivities = false;
+        user.DeletionCancelTokenHash = null;
+        await _db.SaveChangesAsync();
+
+        await _appLog.LogInfoAsync("AccountDeletion", $"Deletion cancelled for user {user.Id}");
+    }
+
+    private static string HashToken(string token) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 
     /// <summary>
     /// Queues a file for deletion if the URL points to our own upload storage.

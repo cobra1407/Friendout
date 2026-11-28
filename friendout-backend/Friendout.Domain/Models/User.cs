@@ -35,6 +35,25 @@ namespace Friendout.Domain.Models
         [MaxLength(255)]
         public string? AvatarUrl { get; set; } = null;
 
+        /// <summary>
+        /// UTC date after which the account will be permanently deleted. Null when no deletion is pending.
+        /// </summary>
+        [Column("deletion_scheduled_at")]
+        public DateTime? DeletionScheduledAt { get; set; }
+
+        /// <summary>
+        /// Choice made with the pending deletion: also delete created activities that others take part in.
+        /// </summary>
+        [Column("deletion_delete_activities")]
+        public bool DeletionDeleteActivities { get; set; }
+
+        /// <summary>
+        /// SHA-256 hash (hex) of the token that cancels the pending deletion. The raw token is only sent by email.
+        /// </summary>
+        [Column("deletion_cancel_token_hash")]
+        [MaxLength(64)]
+        public string? DeletionCancelTokenHash { get; set; }
+
         // Relations
         public ICollection<Account> Accounts { get; set; } = new List<Account>();
         public ICollection<Activity> CreatedActivities { get; set; } = new List<Activity>();
