@@ -24,4 +24,12 @@ public interface INotificationTemplateProvider
     /// <param name="type">The notification type (determines the file name).</param>
     /// <param name="locale">The user's locale code (e.g. "fr", "en"). Defaults to "fr".</param>
     Task<string> GetTemplateAsync(NotificationType type, string locale = "en");
+
+    /// <summary>
+    /// Returns the email subject for the given notification type, read from
+    /// {locale}/subjects.{locale}.json. Falls back to the English subject, then to a generic one.
+    /// </summary>
+    /// <param name="type">The notification type (JSON key).</param>
+    /// <param name="locale">The user's locale code (e.g. "fr", "en").</param>
+    Task<string> GetSubjectAsync(NotificationType type, string locale = "en");
 }

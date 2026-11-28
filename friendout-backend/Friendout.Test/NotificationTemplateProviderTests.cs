@@ -32,6 +32,11 @@ public class NotificationTemplateProviderTests
         WriteTemplate(Path.Combine(notificationsDir, "activityreminder...html"), "TRAPPED");
         WriteTemplate(Path.Combine(templatesDir, "activityreminder....html"), "TRAPPED");
 
+        WriteTemplate(Path.Combine(notificationsDir, "en", "subjects.en.json"), "{\"ActivityReminder\":\"EN subject\"}");
+        WriteTemplate(Path.Combine(notificationsDir, "fr", "subjects.fr.json"), "{\"ActivityReminder\":\"FR subject\"}");
+        // File that an unvalidated ".." locale would reach: Templates/subjects...json
+        WriteTemplate(Path.Combine(templatesDir, "subjects...json"), "{\"ActivityReminder\":\"TRAPPED\"}");
+
         _provider = new NotificationTemplateProvider(
             new FakeHostEnvironment(_root),
             TestLogger<NotificationTemplateProvider>.Instance);
@@ -74,6 +79,28 @@ public class NotificationTemplateProviderTests
         var result = await _provider.GetTemplateAsync(NotificationType.ActivityReminder, locale);
 
         result.Should().Be("EN");
+    }
+
+    [TestCase("en", "EN subject")]
+    [TestCase("fr", "FR subject")]
+    [TestCase("de", "EN subject")]
+    public async Task GetSubjectAsync_ReturnsLocalizedSubject_OrEnglishFallback(string locale, string expected)
+    {
+        var result = await _provider.GetSubjectAsync(NotificationType.ActivityReminder, locale);
+
+        result.Should().Be(expected);
+    }
+
+    [TestCase("..")]
+    [TestCase("../../secret")]
+    [TestCase("..\\..\\secret")]
+    [TestCase("/etc")]
+    [TestCase("")]
+    public async Task GetSubjectAsync_WithInvalidLocale_FallsBackToEnglish(string locale)
+    {
+        var result = await _provider.GetSubjectAsync(NotificationType.ActivityReminder, locale);
+
+        result.Should().Be("EN subject");
     }
 
     private static void WriteTemplate(string path, string content)

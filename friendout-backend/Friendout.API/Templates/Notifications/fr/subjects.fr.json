@@ -1,0 +1,13 @@
+{
+  "AccessRequestApproved": "Votre accès à Friendout a été approuvé",
+  "AccessRequestDenied": "Mise à jour de votre demande d'accès à Friendout",
+  "AccessRequestReceived": "Nouvelle demande d'accès à Friendout",
+  "ActivityModified": "Une activité à laquelle vous avez participé a été mise à jour",
+  "ActivityCanceled": "Une activité a été annulée",
+  "ActivityReminder": "Rappel : activité à venir",
+  "InvitationReceived": "Vous avez été invité à une activité",
+  "AccountDeleted": "Votre compte Friendout a été supprimé",
+  "AccountDeletionRequested": "Confirmez la suppression de votre compte Friendout",
+  "AccountDeletionScheduled": "La suppression de votre compte Friendout est programmée",
+  "General": "Notification de Friendout"
+}

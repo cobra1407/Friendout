@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
@@ -310,7 +309,6 @@ public class AccountDeletionService : IAccountDeletionService
 
         var cancelBaseUrl = _configuration["Frontend:AccountDeletionCancelUrl"]
             ?? $"{_appOptions.Url}/account-deletion/cancel";
-        var dateFormat = locale == "fr" ? "dd/MM/yyyy HH:mm 'UTC'" : "yyyy-MM-dd HH:mm 'UTC'";
 
         // Guid.Empty + RecipientEmail: this security email ignores notification preferences.
         _ = _notificationDispatcher.DispatchNotificationAsync(
@@ -321,7 +319,7 @@ public class AccountDeletionService : IAccountDeletionService
                 { "RecipientEmail", user.Email },
                 { "UserName", user.Name },
                 { "UserEmail", user.Email },
-                { "DeletionDate", scheduledAt.ToString(dateFormat, CultureInfo.InvariantCulture) },
+                { "DeletionDate", $"{LocaleHelper.FormatDate(scheduledAt, "f", locale)} UTC" },
                 { "CancelUrl", $"{cancelBaseUrl}?token={Uri.EscapeDataString(cancelToken)}" },
                 { "AppUrl", _appOptions.Url },
                 { "Locale", locale }
