@@ -22,3 +22,7 @@ export async function resetUserAvatar(): Promise<UserProfile> {
     const response = await api.post<UserProfile>("/profile/me/avatar/reset")
     return response.data
 }
+
+export async function deleteUserAccount(deleteCreatedActivities: boolean): Promise<void> {
+    await api.delete("/profile/me", { params: { deleteCreatedActivities } })
+}

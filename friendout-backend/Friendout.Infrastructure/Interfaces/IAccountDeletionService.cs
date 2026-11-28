@@ -31,12 +31,14 @@ public interface IAccountDeletionService
     Task<ServiceResult<bool>> ConfirmDeletionAsync(string token);
 
     /// <summary>
-    /// Shared cleanup logic used by both the self-service deletion flow above and the
-    /// admin "delete user" action.
+    /// Shared cleanup logic used by the email flow above, the in-app "delete my account"
+    /// action and the admin "delete user" action. Fails with "last_admin" if the user is
+    /// the only administrator.
     ///
     /// Always removes the user row entirely (no anonymized "ghost" accounts). Before that:
     /// - Purely-personal records (OAuth links, tokens, preferences, notifications,
-    ///   equipment lists) are deleted outright.
+    ///   equipment lists, access requests) are deleted outright.
+    /// - Uploaded files (custom avatar, images of deleted activities) are removed from disk.
     /// - The user's own participations in other people's activities are deleted outright
     ///   (only affects their own row, no one else's data).
     /// - Comments authored by the user are deleted outright (authorship can't be

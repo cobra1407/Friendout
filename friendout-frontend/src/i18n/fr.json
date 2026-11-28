@@ -231,6 +231,18 @@
     "page_description": "Gérez votre profil, l'apparence et vos notifications.",
     "toast_saved": "Préférences enregistrées.",
     "toast_error": "Échec de l'enregistrement des préférences.",
+    "danger_zone": {
+      "title": "Suppression du compte",
+      "description": "Supprimez définitivement votre compte et vos données personnelles.",
+      "delete_button": "Supprimer mon compte",
+      "modal_title": "Supprimer votre compte ?",
+      "modal_description": "Votre profil, vos participations, vos commentaires, vos listes de matériel et vos préférences seront supprimés. Les activités que vous avez créées et auxquelles d'autres participent seront conservées sans propriétaire. Les autres seront supprimées. Cette action est irréversible.",
+      "acknowledge": "Je comprends que cette action est définitive",
+      "confirm_button": "Supprimer définitivement",
+      "deleting": "Suppression...",
+      "error_generic": "La suppression du compte a échoué. Veuillez réessayer.",
+      "error_last_admin": "Vous êtes le seul administrateur. Désignez un autre administrateur avant de supprimer votre compte."
+    },
     "profile": {
       "title": "Profil",
       "description": "Gérez vos informations personnelles.",

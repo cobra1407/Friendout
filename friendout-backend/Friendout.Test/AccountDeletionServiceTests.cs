@@ -1,10 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using FluentAssertions;
 using Friendout.Domain.Context;
 using Friendout.Domain.Enums;
 using Friendout.Domain.Models;
+using Friendout.Infrastructure.Enums;
 using Friendout.Infrastructure.Interfaces;
 using Friendout.Infrastructure.Options;
 using Friendout.Infrastructure.Services;
@@ -35,13 +37,29 @@ public class AccountDeletionServiceTests
             => Task.CompletedTask;
     }
 
-    private static IAccountDeletionService CreateService(FriendoutDbContext db)
+    internal sealed class FileServiceSpy : IFileService
+    {
+        public List<(string FileName, FileCategory Category)> Deleted { get; } = new();
+
+        public Task<string> SaveFileAsync(FileUpload file, FileCategory category) => throw new NotSupportedException();
+        public string GetFileUrl(string fileName, FileCategory category) => throw new NotSupportedException();
+        public string GetFilePath(string fileName, FileCategory category) => throw new NotSupportedException();
+
+        public Task DeleteFileAsync(string fileName, FileCategory category)
+        {
+            Deleted.Add((fileName, category));
+            return Task.CompletedTask;
+        }
+    }
+
+    private static IAccountDeletionService CreateService(FriendoutDbContext db, IFileService? files = null)
         => new AccountDeletionService(
             db,
             NullNotificationDispatcher.Instance,
             NullAppLogService.Instance,
             Options.Create(new AppOptions { Url = "https://localhost" }),
-            new ConfigurationBuilder().Build());
+            new ConfigurationBuilder().Build(),
+            files ?? new FileServiceSpy());
 
     /// <summary>Minimal valid Activity for tests — Localisation is required by the model.</summary>
     private static Activity CreateActivity(string createdBy) => new()
@@ -56,6 +74,74 @@ public class AccountDeletionServiceTests
     // -------------------------
     // DeleteUserDataAsync
     // -------------------------
+
+    [Test]
+    public async Task DeleteUserData_ReturnsFailure_WhenUserIsTheLastAdmin()
+    {
+        await using var db = TestDbContextFactory.CreateInMemoryContext(nameof(DeleteUserData_ReturnsFailure_WhenUserIsTheLastAdmin));
+        db.Users.Add(new User { Id = "admin", Name = "Admin", Role = UserRole.Admin });
+        await db.SaveChangesAsync();
+
+        var result = await CreateService(db).DeleteUserDataAsync("admin", false);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorMessage.Should().Be("last_admin");
+        db.Users.Should().ContainSingle(u => u.Id == "admin");
+    }
+
+    [Test]
+    public async Task DeleteUserData_RemovesUploadedFiles_AndAccessRequests()
+    {
+        await using var db = TestDbContextFactory.CreateInMemoryContext(nameof(DeleteUserData_RemovesUploadedFiles_AndAccessRequests));
+        db.Users.Add(new User
+        {
+            Id = "u1", Name = "User", Email = "user@example.com",
+            AvatarUrl = "https://localhost/uploads/users/avatars/me.webp"
+        });
+        var activity = CreateActivity("u1");
+        activity.Image = new Image
+        {
+            Url = "https://localhost/uploads/activities/images/hike.webp", Name = "hike", CreatedBy = "u1"
+        };
+        db.Activities.Add(activity);
+        db.AccessRequests.Add(new AccessRequest { Email = "User@example.com" });
+        db.AccessRequests.Add(new AccessRequest { Email = "other@example.com" });
+        await db.SaveChangesAsync();
+        var files = new FileServiceSpy();
+
+        var result = await CreateService(db, files).DeleteUserDataAsync("u1", false);
+
+        result.IsSuccess.Should().BeTrue();
+        files.Deleted.Should().BeEquivalentTo(new[]
+        {
+            ("me.webp", FileCategory.UserAvatar),
+            ("hike.webp", FileCategory.ActivityImage)
+        });
+        db.Images.Should().BeEmpty();
+        db.AccessRequests.Should().ContainSingle(r => r.Email == "other@example.com");
+    }
+
+    [Test]
+    public async Task DeleteUserData_KeepsImage_OfAnOrphanedActivity_AndIgnoresExternalAvatar()
+    {
+        await using var db = TestDbContextFactory.CreateInMemoryContext(nameof(DeleteUserData_KeepsImage_OfAnOrphanedActivity_AndIgnoresExternalAvatar));
+        db.Users.Add(new User { Id = "u1", Name = "User", AvatarUrl = "https://cdn.discordapp.com/avatars/1/a.png" });
+        db.Users.Add(new User { Id = "u2", Name = "Other" });
+        var activity = CreateActivity("u1");
+        activity.Image = new Image
+        {
+            Url = "https://localhost/uploads/activities/images/hike.webp", Name = "hike", CreatedBy = "u1"
+        };
+        db.Activities.Add(activity);
+        db.UserParticipation.Add(new UserParticipation { ActivityId = activity.Id, UserId = "u2" });
+        await db.SaveChangesAsync();
+        var files = new FileServiceSpy();
+
+        await CreateService(db, files).DeleteUserDataAsync("u1", false);
+
+        files.Deleted.Should().BeEmpty();
+        db.Images.Should().ContainSingle();
+    }
 
     [Test]
     public async Task DeleteUserData_ReturnsFailure_WhenUserNotFound()

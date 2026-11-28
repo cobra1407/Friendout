@@ -1,4 +1,6 @@
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using friendout_backend.Helpers;
 using friendout_backend.Mappers;
 using friendout_backend.RequestModels.User;
 using Friendout.Domain.DTOs.User;
@@ -18,9 +20,17 @@ public class UserProfileController : ControllerBase
 {
     private readonly IUserService _userService;
 
-    public UserProfileController(IUserService userService)
+    private readonly IAccountDeletionService _accountDeletionService;
+    private readonly ITokenBlacklistService _blacklist;
+
+    public UserProfileController(
+        IUserService userService,
+        IAccountDeletionService accountDeletionService,
+        ITokenBlacklistService blacklist)
     {
         _userService = userService;
+        _accountDeletionService = accountDeletionService;
+        _blacklist = blacklist;
     }
 
     /// <summary>
@@ -60,6 +70,38 @@ public class UserProfileController : ControllerBase
             return BadRequest(result.ErrorMessage);
 
         return Ok(result.Data);
+    }
+
+    /// <summary>
+    /// Permanently deletes the authenticated user's account and personal data, then ends the session.
+    /// </summary>
+    /// <param name="deleteCreatedActivities">
+    /// If true, activities created by the user are deleted even when others take part in them.
+    /// Otherwise those are kept without an owner.
+    /// </param>
+    [HttpDelete("profile/me")]
+    [ProducesResponseType(204)]
+    [ProducesResponseType(400)]
+    [ProducesResponseType(401)]
+    public async Task<IActionResult> DeleteMyAccount([FromQuery] bool deleteCreatedActivities = false)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized("User ID not found in token");
+
+        var result = await _accountDeletionService.DeleteUserDataAsync(userId, deleteCreatedActivities);
+        if (!result.IsSuccess)
+            return BadRequest(new { error = result.ErrorMessage });
+
+        // Refresh tokens were removed with the account; the current access token must be
+        // blacklisted too, otherwise it stays valid until it expires.
+        var jti = User.FindFirstValue(JwtRegisteredClaimNames.Jti);
+        if (jti != null)
+            _blacklist.Invalidate(jti, DateTime.UtcNow.AddMinutes(15));
+
+        AuthCookies.Delete(HttpContext);
+
+        return NoContent();
     }
 
     /// <summary>

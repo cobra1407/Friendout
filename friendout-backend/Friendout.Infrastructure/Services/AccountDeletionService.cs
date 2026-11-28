@@ -7,8 +7,10 @@ using Friendout.Domain.Context;
 using Friendout.Domain.DTOs.User;
 using Friendout.Domain.Enums;
 using Friendout.Domain.Models;
+using Friendout.Infrastructure.Enums;
 using Friendout.Infrastructure.Interfaces;
 using Friendout.Infrastructure.Options;
+using Friendout.Infrastructure.Utils;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
@@ -26,6 +28,7 @@ public class AccountDeletionService : IAccountDeletionService
     private readonly IAppLogService _appLog;
     private readonly AppOptions _appOptions;
     private readonly IConfiguration _configuration;
+    private readonly IFileService _fileService;
     private const int TokenLifetimeHours = 1;
 
     public AccountDeletionService(
@@ -33,13 +36,15 @@ public class AccountDeletionService : IAccountDeletionService
         INotificationDispatcher notificationDispatcher,
         IAppLogService appLog,
         IOptions<AppOptions> appOptions,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        IFileService fileService)
     {
         _db = db;
         _notificationDispatcher = notificationDispatcher;
         _appLog = appLog;
         _appOptions = appOptions.Value;
         _configuration = configuration;
+        _fileService = fileService;
     }
 
     /// <inheritdoc />
@@ -117,6 +122,23 @@ public class AccountDeletionService : IAccountDeletionService
         if (user is null)
             return ServiceResult<bool>.Failure("not_found");
 
+        // The application must always keep at least one administrator.
+        if (user.Role == UserRole.Admin &&
+            !await _db.Users.AnyAsync(u => u.Role == UserRole.Admin && u.Id != userId))
+            return ServiceResult<bool>.Failure("last_admin");
+
+        // Files are only removed from disk once the database changes are saved.
+        var filesToDelete = new List<(string FileName, FileCategory Category)>();
+        AddIfUploaded(filesToDelete, user.AvatarUrl, FileCategory.UserAvatar);
+
+        // Access requests are linked to the person by email only.
+        if (!string.IsNullOrEmpty(user.Email))
+        {
+            var email = user.Email.ToLowerInvariant();
+            _db.AccessRequests.RemoveRange(
+                await _db.AccessRequests.Where(r => r.Email.ToLower() == email).ToListAsync());
+        }
+
         // Purely-personal records: safe to remove entirely, nothing else references them.
         // Loaded and removed via RemoveRange (rather than ExecuteDeleteAsync) so this
         // works against every provider, including the InMemory provider used in tests,
@@ -150,6 +172,7 @@ public class AccountDeletionService : IAccountDeletionService
         var createdActivities = await _db.Activities
             .Where(a => a.CreatedBy == userId)
             .Include(a => a.UserParticipations)
+            .Include(a => a.Image)
             .ToListAsync();
 
         foreach (var activity in createdActivities)
@@ -161,6 +184,12 @@ public class AccountDeletionService : IAccountDeletionService
                 // Either the user explicitly asked for this (consented, was warned it
                 // affects others), or there's genuinely no one else to preserve it for.
                 _db.Activities.Remove(activity);
+
+                if (activity.Image is not null)
+                {
+                    AddIfUploaded(filesToDelete, activity.Image.Url, FileCategory.ActivityImage);
+                    _db.Images.Remove(activity.Image);
+                }
             }
             else
             {
@@ -174,11 +203,40 @@ public class AccountDeletionService : IAccountDeletionService
         _db.Users.Remove(user);
         await _db.SaveChangesAsync();
 
+        foreach (var (fileName, category) in filesToDelete)
+        {
+            try
+            {
+                await _fileService.DeleteFileAsync(fileName, category);
+            }
+            catch (Exception ex)
+            {
+                // The account is already gone: a leftover file must not turn this into a failure.
+                await _appLog.LogErrorAsync("AccountDeletion", $"Could not delete file {fileName}", ex);
+            }
+        }
+
         await _appLog.LogWarningAsync("AccountDeletion",
             $"Deleted user {userId} ({createdActivities.Count} created activities: " +
             $"{(deleteCreatedActivities ? "all deleted per user's choice" : "shared ones orphaned")})");
 
         return ServiceResult<bool>.Success(true);
+    }
+
+    /// <summary>
+    /// Queues a file for deletion if the URL points to our own upload storage.
+    /// External URLs (Discord/Google avatars) are ignored.
+    /// </summary>
+    private static void AddIfUploaded(
+        List<(string FileName, FileCategory Category)> files, string? url, FileCategory category)
+    {
+        var marker = $"/uploads/{FileCategoryMapper.ResolveFolder(category)}/";
+        if (url is null || !url.Contains(marker, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        var fileName = url[(url.LastIndexOf('/') + 1)..];
+        if (fileName.Length > 0)
+            files.Add((fileName, category));
     }
 
     /// <summary>

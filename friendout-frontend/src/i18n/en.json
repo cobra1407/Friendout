@@ -229,6 +229,18 @@
     "page_description": "Manage your profile, appearance and notifications.",
     "toast_saved": "Preferences saved.",
     "toast_error": "Failed to save preferences.",
+    "danger_zone": {
+      "title": "Account deletion",
+      "description": "Permanently delete your account and personal data.",
+      "delete_button": "Delete my account",
+      "modal_title": "Delete your account?",
+      "modal_description": "Your profile, participations, comments, equipment lists and preferences will be deleted. Activities you created that others take part in will be kept without an owner. The others will be deleted. This action cannot be undone.",
+      "acknowledge": "I understand this action is permanent",
+      "confirm_button": "Delete permanently",
+      "deleting": "Deleting...",
+      "error_generic": "Your account could not be deleted. Please try again.",
+      "error_last_admin": "You are the only administrator. Appoint another administrator before deleting your account."
+    },
     "profile": {
       "title": "Profile",
       "description": "Manage your personal information.",
