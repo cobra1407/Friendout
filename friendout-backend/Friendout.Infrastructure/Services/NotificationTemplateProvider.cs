@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using System.IO;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Friendout.Domain.Enums;
@@ -19,7 +21,9 @@ namespace Friendout.Infrastructure.Services;
 ///   4. general.en.html               — general template in English
 ///   5. Inline minimal HTML           — last resort, never fails
 ///
-/// To add a new language: create the corresponding .{locale}.html files.
+/// Email subjects follow the same convention, in {locale}/subjects.{locale}.json.
+///
+/// To add a new language: create the corresponding .{locale}.html files and subjects file.
 /// No code changes required.
 /// </summary>
 public class NotificationTemplateProvider : INotificationTemplateProvider
@@ -35,6 +39,45 @@ public class NotificationTemplateProvider : INotificationTemplateProvider
     {
         _logger        = logger;
         _templatesPath = Path.Combine(env.ContentRootPath, "Templates", "Notifications");
+    }
+
+    public async Task<string> GetSubjectAsync(NotificationType type, string locale = "en")
+    {
+        // Same rule as for templates: the locale becomes a folder and file name.
+        if (string.IsNullOrEmpty(locale) || !SafeLocale.IsMatch(locale))
+            locale = "en";
+
+        var subject = await ReadSubjectAsync(type, locale);
+        if (subject is null && locale != "en")
+            subject = await ReadSubjectAsync(type, "en");
+
+        if (subject is not null)
+            return subject;
+
+        _logger.LogWarning("No email subject found for {Type}. Using the default subject.", type);
+        return "Notification from Friendout";
+    }
+
+    private async Task<string?> ReadSubjectAsync(NotificationType type, string locale)
+    {
+        if (!SafeLocale.IsMatch(locale))
+            return null;
+
+        var path = Path.Combine(_templatesPath, locale, $"subjects.{locale}.json"); // nosemgrep: csharp.lang.security.filesystem.unsafe-path-combine.unsafe-path-combine
+        if (!File.Exists(path))
+            return null;
+
+        try
+        {
+            var subjects = JsonSerializer.Deserialize<Dictionary<string, string>>(await File.ReadAllTextAsync(path));
+            return subjects is not null && subjects.TryGetValue(type.ToString(), out var subject) ? subject : null;
+        }
+        catch (JsonException ex)
+        {
+            // A broken file must not prevent the email from being sent.
+            _logger.LogError(ex, "Invalid email subjects file for locale {Locale}.", locale);
+            return null;
+        }
     }
 
     public async Task<string> GetTemplateAsync(NotificationType type, string locale = "fr")

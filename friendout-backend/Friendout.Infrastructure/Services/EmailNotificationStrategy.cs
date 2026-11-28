@@ -80,7 +80,7 @@ public class EmailNotificationStrategy : INotificationStrategy
         var message = new MimeMessage();
         message.From.Add(new MailboxAddress(_smtp.FromName, _smtp.FromAddress));
         message.To.Add(MailboxAddress.Parse(recipientEmail));
-        message.Subject = GetSubject(type, locale);
+        message.Subject = await _templateProvider.GetSubjectAsync(type, locale ?? "en");
         message.Body    = new TextPart("html") { Text = body };
 
         // Send via MailKit SMTP client.
@@ -105,43 +105,5 @@ public class EmailNotificationStrategy : INotificationStrategy
             await appLog.LogErrorAsync("Notifications", errorMessage, ex);
             // Do not re-throw — SMTP errors must never surface to the caller.
         }
-    }
-
-    private static string GetSubject(NotificationType type, string? locale = "en")
-    {
-        var isFr = locale?.ToLower() == "fr";
-
-        if (isFr)
-        {
-            return type switch
-            {
-                NotificationType.AccessRequestApproved => "Votre accès à Friendout a été approuvé",
-                NotificationType.AccessRequestDenied   => "Mise à jour de votre demande d'accès à Friendout",
-                NotificationType.AccessRequestReceived => "Nouvelle demande d'accès à Friendout",
-                NotificationType.ActivityModified      => "Une activité à laquelle vous avez participé a été mise à jour",
-                NotificationType.ActivityCanceled      => "Une activité a été annulée",
-                NotificationType.ActivityReminder      => "Rappel : activité à venir",
-                NotificationType.InvitationReceived    => "Vous avez été invité à une activité",
-                NotificationType.AccountDeleted        => "Votre compte Friendout a été supprimé",
-                NotificationType.AccountDeletionRequested => "Confirmez la suppression de votre compte Friendout",
-                NotificationType.AccountDeletionScheduled => "La suppression de votre compte Friendout est programmée",
-                _                                      => "Notification de Friendout"
-            };
-        }
-
-        return type switch
-        {
-            NotificationType.AccessRequestApproved => "Your Friendout access has been approved",
-            NotificationType.AccessRequestDenied   => "Update on your Friendout access request",
-            NotificationType.AccessRequestReceived => "New Friendout access request",
-            NotificationType.ActivityModified      => "An activity you joined has been updated",
-            NotificationType.ActivityCanceled      => "An activity has been canceled",
-            NotificationType.ActivityReminder      => "Reminder: upcoming activity",
-            NotificationType.InvitationReceived    => "You've been invited to an activity",
-            NotificationType.AccountDeleted        => "Your Friendout account has been deleted",
-            NotificationType.AccountDeletionRequested => "Confirm deletion of your Friendout account",
-            NotificationType.AccountDeletionScheduled => "Your Friendout account is scheduled for deletion",
-            _                                      => "Notification from Friendout"
-        };
     }
 }
