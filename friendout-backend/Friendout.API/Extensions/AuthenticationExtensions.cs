@@ -7,6 +7,7 @@ using Friendout.Domain.Context;
 using Friendout.Domain.Enums;
 using Friendout.Domain.Models;
 using Friendout.Infrastructure.Interfaces;
+using Friendout.Mcp.Authentication;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -37,7 +38,8 @@ public static class AuthenticationExtensions
             .AddJwtBearer(options => ConfigureJwtBearer(options, jwtKey, jwtIssuer, jwtAudience))
             .AddCookie(ConfigureCookie)
             .AddGoogle(options  => ConfigureGoogle(options,  configuration))
-            .AddDiscord(options => ConfigureDiscord(options, configuration));
+            .AddDiscord(options => ConfigureDiscord(options, configuration))
+            .AddMcpAccessToken();
 
         return services;
     }
