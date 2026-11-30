@@ -32,6 +32,7 @@ namespace Friendout.Domain.Context
         public DbSet<UserNotificationPreferences> UserNotificationPreferences { get; set; }
         public DbSet<UserNotification> UserNotifications { get; set; }
         public DbSet<AccountDeletionRequest> AccountDeletionRequests { get; set; }
+        public DbSet<McpAccessToken> McpAccessTokens { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -272,6 +273,17 @@ namespace Friendout.Domain.Context
                 entity.HasKey(e => e.Token);
                 entity.HasIndex(e => e.UserId);
                 entity.HasIndex(e => e.ExpiresAt);
+
+                entity.HasOne(e => e.User)
+                    .WithMany()
+                    .HasForeignKey(e => e.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<McpAccessToken>(entity =>
+            {
+                entity.HasIndex(e => e.TokenHash).IsUnique();
+                entity.HasIndex(e => e.UserId);
 
                 entity.HasOne(e => e.User)
                     .WithMany()

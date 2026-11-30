@@ -158,6 +158,7 @@ public class AccountDeletionService : IAccountDeletionService
         _db.Accounts.RemoveRange(await _db.Accounts.Where(a => a.UserId == userId).ToListAsync());
         _db.RefreshTokens.RemoveRange(await _db.RefreshTokens.Where(t => t.UserId == userId).ToListAsync());
         _db.AccountDeletionRequests.RemoveRange(await _db.AccountDeletionRequests.Where(r => r.UserId == userId).ToListAsync());
+        _db.McpAccessTokens.RemoveRange(await _db.McpAccessTokens.Where(t => t.UserId == userId).ToListAsync());
         _db.UserPreferences.RemoveRange(await _db.UserPreferences.Where(p => p.UserId == userId).ToListAsync());
         _db.UserNotificationPreferences.RemoveRange(await _db.UserNotificationPreferences.Where(p => p.UserId == userId).ToListAsync());
         _db.UserNotifications.RemoveRange(await _db.UserNotifications.Where(n => n.UserId == userId).ToListAsync());
