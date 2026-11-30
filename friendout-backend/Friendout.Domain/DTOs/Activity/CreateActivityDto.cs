@@ -8,7 +8,7 @@ namespace Friendout.Domain.DTOs.Activity
     /// DTO utilisé pour créer une nouvelle activité.
     /// Indépendant de la couche web.
     /// </summary>
-    public class CreateActivityDto
+    public class CreateActivityDto : IActivityInput
     {
         [Required, MaxLength(191)]
         public string Title { get; set; } = null!;
