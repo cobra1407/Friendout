@@ -65,11 +65,17 @@ public partial class ActivityTools(IActivityService activityService, IParticipan
     [McpServerTool(Name = "create_activity", ReadOnly = false, Destructive = false)]
     [Authorize(Policy = McpAuthenticationDefaults.CreateActivitiesPolicy)]
     [Description("Creates an activity on behalf of the current user. It is immediately visible to other users, " +
-                 "so confirm the details with the user first. Give at most one of address, mapLink or virtualUrl.")]
+                 "so confirm the details with the user first. Give at most one of address, mapLink or virtualUrl. " +
+                 "If key details are missing (date, time, place), ask the user instead of guessing. " +
+                 "If list_equipment_lists is available, check the user's equipment lists first and, when one fits " +
+                 "the activity, propose it and copy its items unchanged into requiredEquipment.")]
     public async Task<McpCreatedActivity> CreateActivity(
         ClaimsPrincipal user,
         [Description("Title, 191 characters at most.")] string title,
-        [Description("Description of the activity.")] string description,
+        [Description("Text shown to participants: 2 to 4 sentences, plain text without markdown. " +
+                     "Say what the activity is and what to expect, and add the practical details the user gave " +
+                     "(what to bring, how to get there, who it is for). " +
+                     "Never invent details the user did not provide (prices, rules, times, rental fees).")] string description,
         [Description("Start, ISO 8601 with an offset, e.g. 2026-12-05T19:00:00+01:00.")] string startAt,
         [Description("End, ISO 8601 with an offset.")] string endAt,
         [Description("Postal address.")] string? address = null,
@@ -78,7 +84,7 @@ public partial class ActivityTools(IActivityService activityService, IParticipan
         [Description("Name of the online channel or room.")] string? channelName = null,
         [Description("Estimated price per person.")] double? estimatedPrice = null,
         [Description("Maximum number of participants. Omit for no limit.")] int? maxParticipants = null,
-        [Description("Names of the equipment participants should bring.")] List<string>? requiredEquipment = null)
+        [Description("Names of the equipment participants should bring. Items of one of the user's lists, copied as is, once the user agreed.")] List<string>? requiredEquipment = null)
     {
         var dto = new CreateActivityDto
         {
@@ -105,6 +111,65 @@ public partial class ActivityTools(IActivityService activityService, IParticipan
             created.Title,
             AsUtc(created.StartAt),
             created.EndAt is { } end ? AsUtc(end) : null);
+    }
+
+    [McpServerTool(Name = "update_activity", ReadOnly = false, Destructive = true, Idempotent = true)]
+    [Authorize(Policy = McpAuthenticationDefaults.UpdateActivitiesPolicy)]
+    [Description("Updates an activity created by the current user. Only the given fields change. " +
+                 "Participants are notified, so confirm the changes with the user first. " +
+                 "Sub-activities are kept as they are, their times do not move with the activity.")]
+    public async Task<McpCreatedActivity> UpdateActivity(
+        ClaimsPrincipal user,
+        [Description("Activity id, as returned by search_activities.")] string activityId,
+        [Description("New title.")] string? title = null,
+        [Description("New description. Replaces the whole current description, so include the parts to keep. " +
+                     "Same style as at creation: 2 to 4 sentences, plain text, no invented details.")] string? description = null,
+        [Description("New start, ISO 8601 with an offset.")] string? startAt = null,
+        [Description("New end, ISO 8601 with an offset.")] string? endAt = null,
+        [Description("New postal address. Replaces the current location.")] string? address = null,
+        [Description("New Google Maps link. Replaces the current location.")] string? mapLink = null,
+        [Description("New invitation link. Replaces the current location.")] string? virtualUrl = null,
+        [Description("Name of the online channel or room.")] string? channelName = null,
+        [Description("New estimated price per person.")] double? estimatedPrice = null,
+        [Description("Remove the estimated price.")] bool removeEstimatedPrice = false,
+        [Description("New maximum number of participants.")] int? maxParticipants = null,
+        [Description("Remove the participant limit.")] bool removeMaxParticipants = false,
+        [Description("Complete new equipment list, replaces the current one.")] List<string>? requiredEquipment = null)
+    {
+        var userId = GetUserId(user);
+        var changes = new ActivityChanges
+        {
+            Title = title,
+            Description = description,
+            StartAt = startAt is null ? null : ParseDate(startAt, nameof(startAt)),
+            EndAt = endAt is null ? null : ParseDate(endAt, nameof(endAt)),
+            Address = address,
+            MapLink = mapLink,
+            VirtualUrl = virtualUrl,
+            ChannelName = channelName,
+            EstimatedPrice = estimatedPrice,
+            RemoveEstimatedPrice = removeEstimatedPrice,
+            MaxParticipants = maxParticipants,
+            RemoveMaxParticipants = removeMaxParticipants,
+            RequiredEquipment = requiredEquipment
+        };
+
+        var current = await activityService.GetActivityByIdAsync(activityId, userId);
+        if (!current.IsSuccess)
+            throw new McpException(current.ErrorMessage ?? "Activity not found.");
+
+        // The service checks that the user is the creator.
+        var result = await activityService.UpdateActivityAsync(
+            ActivityUpdateMapper.ToUpdateDto(current.Data!, changes), userId);
+        if (!result.IsSuccess)
+            throw new McpException(result.ErrorMessage ?? "Update failed.");
+
+        var updated = result.Data!;
+        return new McpCreatedActivity(
+            updated.Id,
+            updated.Title,
+            AsUtc(updated.StartAt),
+            updated.EndAt is { } end ? AsUtc(end) : null);
     }
 
     [McpServerTool(Name = "join_activity", ReadOnly = false, Destructive = false, Idempotent = true)]

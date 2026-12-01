@@ -43,7 +43,7 @@ public class McpAccessTokenServiceTests
     }
 
     [TestCase(McpTokenScopes.None)]
-    [TestCase((McpTokenScopes)8)]
+    [TestCase((McpTokenScopes)32)]
     public async Task CreateAsync_WhenScopesInvalid_ReturnsFailure(McpTokenScopes scopes)
     {
         await using var context = await CreateContextAsync($"{nameof(CreateAsync_WhenScopesInvalid_ReturnsFailure)}-{(int)scopes}");

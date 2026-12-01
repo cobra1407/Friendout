@@ -11,5 +11,7 @@ public enum McpTokenScopes
     ReadActivities = 1,
     CreateActivities = 2,
     JoinActivities = 4,
-    All = ReadActivities | CreateActivities | JoinActivities
+    UpdateActivities = 8,
+    ReadEquipmentLists = 16,
+    All = ReadActivities | CreateActivities | JoinActivities | UpdateActivities | ReadEquipmentLists
 }

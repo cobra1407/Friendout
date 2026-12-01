@@ -15,4 +15,6 @@ public static class McpAuthenticationDefaults
     public const string ReadActivitiesPolicy = "Mcp.ReadActivities";
     public const string CreateActivitiesPolicy = "Mcp.CreateActivities";
     public const string JoinActivitiesPolicy = "Mcp.JoinActivities";
+    public const string UpdateActivitiesPolicy = "Mcp.UpdateActivities";
+    public const string ReadEquipmentListsPolicy = "Mcp.ReadEquipmentLists";
 }

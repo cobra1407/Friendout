@@ -14,7 +14,8 @@ public static class DependencyInjection
         services.AddMcpServer()
             .WithHttpTransport()
             .AddAuthorizationFilters()
-            .WithTools<ActivityTools>();
+            .WithTools<ActivityTools>()
+            .WithTools<EquipmentTools>();
 
         return services;
     }
