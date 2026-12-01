@@ -2,6 +2,7 @@ using friendout_backend;
 using Friendout.Domain.Context;
 using Friendout.Infrastructure;
 using Friendout.Infrastructure.WebSocketHub;
+using Friendout.Mcp;
 using friendout_backend.Controller;
 using friendout_backend.Extensions;
 using friendout_backend.Helpers;
@@ -56,6 +57,7 @@ builder.Services.AddDbContext<FriendoutDbContext>(opt =>
 
 builder.Services.AddAppCors(builder.Configuration);
 builder.Services.AddAppAuthentication(builder.Configuration);
+builder.Services.AddFriendoutMcp();
 builder.Services.AddHttpClient();
 
 builder.Services.AddSingleton<Friendout.Infrastructure.Interfaces.ITokenBlacklistService,
@@ -126,5 +128,6 @@ app.UseAuthorization();
 app.UseRateLimiter();
 app.MapControllers();
 app.MapAppHealthChecks();
+app.MapFriendoutMcp();
 app.MapHub<ActivitiesHub>("/hubs/activities").RequireAuthorization();
 app.Run();

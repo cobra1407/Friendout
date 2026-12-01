@@ -10,4 +10,9 @@ public static class McpAuthenticationDefaults
 
     /// <summary>Claim type carrying one granted scope (one claim per scope).</summary>
     public const string ScopeClaimType = "mcp_scope";
+
+    // One policy per scope, applied to each tool.
+    public const string ReadActivitiesPolicy = "Mcp.ReadActivities";
+    public const string CreateActivitiesPolicy = "Mcp.CreateActivities";
+    public const string JoinActivitiesPolicy = "Mcp.JoinActivities";
 }
