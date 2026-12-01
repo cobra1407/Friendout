@@ -119,8 +119,8 @@ export function McpTokenCreateModal({ isCreating, onCreate, onClose }: McpTokenC
 
     if (rawToken) {
         return (
-            // Not dismissible: the token could not be displayed again, so the only way out is the button.
-            <Modal open onClose={onClose} dismissible={false} className="max-w-md">
+            // No close button, overlay click or Escape: the token could not be displayed again, so the only way out is the button.
+            <Modal open onClose={onClose} displayCloseButton={false} className="max-w-md">
                 <ModalHeader>
                     <ModalTitle>{getTranslation("preferences.mcp_tokens.created_title")}</ModalTitle>
                     <ModalDescription>{getTranslation("preferences.mcp_tokens.created_description")}</ModalDescription>
@@ -135,7 +135,7 @@ export function McpTokenCreateModal({ isCreating, onCreate, onClose }: McpTokenC
     }
 
     return (
-        <Modal open onClose={onClose} dismissible={!isCreating} className="max-w-md">
+        <Modal open onClose={onClose} displayCloseButton={!isCreating} className="max-w-md">
             <ModalHeader>
                 <ModalTitle>{getTranslation("preferences.mcp_tokens.create_title")}</ModalTitle>
                 <ModalDescription>{getTranslation("preferences.mcp_tokens.create_description")}</ModalDescription>
