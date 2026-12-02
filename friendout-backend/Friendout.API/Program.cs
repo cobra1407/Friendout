@@ -123,9 +123,11 @@ if (app.Environment.IsProduction())
 app.UseAppStaticFiles(uploadsBasePath);
 app.UseForwardedHeaders();
 app.UseCors("AllowFrontend");
+// Before authentication on purpose: a request rejected with a 401 (for instance an invalid MCP
+// token) must still count against the per-IP limit, otherwise it could be repeated without limit.
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
-app.UseRateLimiter();
 app.MapControllers();
 app.MapAppHealthChecks();
 app.MapFriendoutMcp();

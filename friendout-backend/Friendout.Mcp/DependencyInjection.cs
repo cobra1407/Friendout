@@ -17,6 +17,9 @@ public static class DependencyInjection
             .WithTools<ActivityTools>()
             .WithTools<EquipmentTools>();
 
+        // One instance for the whole app: it holds the per-user write counters.
+        services.AddSingleton(_ => new McpWriteThrottle());
+
         return services;
     }
 
