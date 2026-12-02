@@ -20,6 +20,9 @@ public record ActivityChanges
     public int? MaxParticipants { get; init; }
     public bool RemoveMaxParticipants { get; init; }
     public List<string>? RequiredEquipment { get; init; }
+
+    /// <summary>New sub-activities, added after the existing ones (which are never removed).</summary>
+    public List<CreateSubActivityDto>? AddedSubActivities { get; init; }
 }
 
 /// <summary>
@@ -58,7 +61,12 @@ public static class ActivityUpdateMapper
                 : changes.MaxParticipants ?? current.MaxParticipants,
             RequiredEquipmentNames = changes.RequiredEquipment
                                      ?? current.RequiredEquipments.Select(e => e.Name).ToList(),
-            SubActivities = current.SubActivities.Select(sub => KeepSubActivity(sub, location)).ToList()
+            // Existing ones keep their id (the service updates them in place); new ones have no id,
+            // so the service creates them.
+            SubActivities = current.SubActivities
+                .Select(sub => KeepSubActivity(sub, location))
+                .Concat(changes.AddedSubActivities ?? [])
+                .ToList()
             // ActivityImage stays null and RemoveImage false: the image is kept.
         };
     }
