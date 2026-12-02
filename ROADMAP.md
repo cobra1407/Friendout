@@ -24,6 +24,7 @@ Friendout already supports:
 - Activity search & filtering
 - Equipment management for activities (what's needed for an activity)
 - User-created equipment list templates (reusable across activities, so you don't re-enter the same gear list every time you create an activity)
+- MCP server (AI integration): connect your own AI assistant (Claude, etc.) to search, create (with sub-activities and equipment taken from your lists), update and join activities in natural language. Access goes through personal access tokens with scopes, an expiry date and revocation
 - Rate limiting
 - Comments on activities
 - In-app notifications (with per-user notification settings, in addition to email)
@@ -75,12 +76,6 @@ Listed in suggested priority order (based on dependencies between them, not fixe
 - Likely roles: organizer, co-organizer, participant
 - Extends the existing access control system with more granular roles
 - Natural follow-up once visibility states above are in place
-
-### 🤖 MCP Server (AI Integration)
-- Expose Friendout through a [Model Context Protocol](https://modelcontextprotocol.io/) server, so users can connect their own AI assistant (Claude, etc.) and create/manage activities via natural language instead of the web UI
-- Requires a personal access token system (user-generated tokens, separate from the OAuth login flow used for the web app)
-- Builds on the Roles & Permissions system above: a token should be scopable (e.g. read-only, create-activity-only, full access) rather than granting full account access by default
-- Needs: which actions are exposed first (create activity, search, join an activity)? Token expiry/revocation? Rate limiting reuse from the existing system?
 
 ### 📊 Proposals / Interest Polls
 - Let a user float an idea to a group without committing to a full activity yet
