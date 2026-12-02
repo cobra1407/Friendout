@@ -49,6 +49,25 @@ public class ActivityUpdateMapperTests
         dto.MaxParticipants.Should().BeNull();
     }
 
+    [Test]
+    public void ToUpdateDto_WhenSubActivityAdded_KeepsExistingOnesAndAppendsTheNewOne()
+    {
+        var current = BuildActivity();
+        var added = new CreateSubActivityDto
+        {
+            Name = "Restaurant",
+            StartTime = current.EndAt!.Value,
+            EndTime = current.EndAt.Value.AddHours(2)
+        };
+
+        var dto = ActivityUpdateMapper.ToUpdateDto(
+            current, new ActivityChanges { AddedSubActivities = [added] });
+
+        dto.SubActivities.Should().HaveCount(3);
+        dto.SubActivities.Select(s => s.Id).Should().Equal("sub-1", "sub-2", null);
+        dto.SubActivities[2].Name.Should().Be("Restaurant");
+    }
+
     private static ActivityDetailsDto BuildActivity()
     {
         var start = DateTime.UtcNow.AddDays(1);

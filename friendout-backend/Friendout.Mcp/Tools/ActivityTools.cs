@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Security.Claims;
 using System.Text.RegularExpressions;
 using Friendout.Domain.DTOs.Activity;
+using Friendout.Domain.DTOs.SubActivity;
 using Friendout.Domain.Enums;
 using Friendout.Domain.Enums.FilterEnums;
 using Friendout.Infrastructure.Command.Participant;
@@ -68,7 +69,10 @@ public partial class ActivityTools(IActivityService activityService, IParticipan
                  "so confirm the details with the user first. Give at most one of address, mapLink or virtualUrl. " +
                  "If key details are missing (date, time, place), ask the user instead of guessing. " +
                  "If list_equipment_lists is available, check the user's equipment lists first and, when one fits " +
-                 "the activity, propose it and copy its items unchanged into requiredEquipment.")]
+                 "the activity, propose it and copy its items unchanged into requiredEquipment. " +
+                 "When the user plans several steps in one outing (a hike then a restaurant, say), create ONE activity " +
+                 "and describe each extra step in subActivities instead of creating several activities. " +
+                 "Only add sub-activities the user mentioned, and confirm their times and places before creating.")]
     public async Task<McpCreatedActivity> CreateActivity(
         ClaimsPrincipal user,
         [Description("Title, 191 characters at most.")] string title,
@@ -84,7 +88,10 @@ public partial class ActivityTools(IActivityService activityService, IParticipan
         [Description("Name of the online channel or room.")] string? channelName = null,
         [Description("Estimated price per person.")] double? estimatedPrice = null,
         [Description("Maximum number of participants. Omit for no limit.")] int? maxParticipants = null,
-        [Description("Names of the equipment participants should bring. Items of one of the user's lists, copied as is, once the user agreed.")] List<string>? requiredEquipment = null)
+        [Description("Names of the equipment participants should bring. Items of one of the user's lists, copied as is, once the user agreed.")] List<string>? requiredEquipment = null,
+        [Description("Optional steps of the activity, in order (e.g. the restaurant after a hike). " +
+                     "A sub-activity without its own location takes the location of the main activity. " +
+                     "The main activity's start and end should cover all of them.")] List<McpSubActivityInput>? subActivities = null)
     {
         var dto = new CreateActivityDto
         {
@@ -98,7 +105,10 @@ public partial class ActivityTools(IActivityService activityService, IParticipan
             ChannelName = NullIfBlank(channelName),
             EstimatedPrice = estimatedPrice,
             MaxParticipants = maxParticipants,
-            RequiredEquipmentNames = requiredEquipment ?? []
+            RequiredEquipmentNames = requiredEquipment ?? [],
+            SubActivities = (subActivities ?? [])
+                .Select((sub, i) => ToSubActivityDto(sub, i))
+                .ToList()
         };
 
         var result = await activityService.CreateActivityAsync(dto, GetUserId(user));
@@ -117,7 +127,9 @@ public partial class ActivityTools(IActivityService activityService, IParticipan
     [Authorize(Policy = McpAuthenticationDefaults.UpdateActivitiesPolicy)]
     [Description("Updates an activity created by the current user. Only the given fields change. " +
                  "Participants are notified, so confirm the changes with the user first. " +
-                 "Sub-activities are kept as they are, their times do not move with the activity.")]
+                 "Existing sub-activities are kept as they are, their times do not move with the activity. " +
+                 "To add a step to the outing (a restaurant after a hike, say), use addSubActivities; " +
+                 "existing sub-activities cannot be changed or removed with this tool.")]
     public async Task<McpCreatedActivity> UpdateActivity(
         ClaimsPrincipal user,
         [Description("Activity id, as returned by search_activities.")] string activityId,
@@ -134,7 +146,10 @@ public partial class ActivityTools(IActivityService activityService, IParticipan
         [Description("Remove the estimated price.")] bool removeEstimatedPrice = false,
         [Description("New maximum number of participants.")] int? maxParticipants = null,
         [Description("Remove the participant limit.")] bool removeMaxParticipants = false,
-        [Description("Complete new equipment list, replaces the current one.")] List<string>? requiredEquipment = null)
+        [Description("Complete new equipment list, replaces the current one.")] List<string>? requiredEquipment = null,
+        [Description("Sub-activities to add after the existing ones (e.g. the restaurant after a hike). " +
+                     "Only add what the user asked for. One without its own location takes the activity's location. " +
+                     "The activity's start and end should cover them: widen them with startAt/endAt if needed.")] List<McpSubActivityInput>? addSubActivities = null)
     {
         var userId = GetUserId(user);
         var changes = new ActivityChanges
@@ -151,7 +166,8 @@ public partial class ActivityTools(IActivityService activityService, IParticipan
             RemoveEstimatedPrice = removeEstimatedPrice,
             MaxParticipants = maxParticipants,
             RemoveMaxParticipants = removeMaxParticipants,
-            RequiredEquipment = requiredEquipment
+            RequiredEquipment = requiredEquipment,
+            AddedSubActivities = addSubActivities?.Select((sub, i) => ToSubActivityDto(sub, i)).ToList()
         };
 
         var current = await activityService.GetActivityByIdAsync(activityId, userId);
@@ -192,6 +208,20 @@ public partial class ActivityTools(IActivityService activityService, IParticipan
 
         return new McpParticipationResult(activityId, parsed.ToString());
     }
+
+    private static CreateSubActivityDto ToSubActivityDto(McpSubActivityInput sub, int index)
+        => new()
+        {
+            Name = sub.Name.Trim(),
+            StartTime = ParseDate(sub.StartAt, $"subActivities[{index}].startAt"),
+            EndTime = ParseDate(sub.EndAt, $"subActivities[{index}].endAt"),
+            Description = NullIfBlank(sub.Description),
+            Price = sub.Price,
+            Address = NullIfBlank(sub.Address),
+            MapLink = NullIfBlank(sub.MapLink),
+            VirtualUrl = NullIfBlank(sub.VirtualUrl),
+            ChannelName = NullIfBlank(sub.ChannelName)
+        };
 
     private static string GetUserId(ClaimsPrincipal user)
         => user.FindFirstValue(ClaimTypes.NameIdentifier)
