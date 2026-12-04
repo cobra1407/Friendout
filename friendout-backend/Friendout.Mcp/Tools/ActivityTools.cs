@@ -89,8 +89,19 @@ public partial class ActivityTools(
     [Description("Creates an activity on behalf of the current user. It is immediately visible to other users, " +
                  "so confirm the details with the user first. Give at most one of address, mapLink or virtualUrl. " +
                  "If key details are missing (date, time, place), ask the user instead of guessing. " +
-                 "If list_equipment_lists is available, check the user's equipment lists first and, when one fits " +
-                 "the activity, propose it and copy its items unchanged into requiredEquipment. " +
+                 "EQUIPMENT: first decide whether this activity needs equipment. A sport, an outdoor outing or any activity " +
+                 "where people bring gear (cycling, hiking, climbing, swimming...) does; a cinema night, a restaurant or a " +
+                 "drink does not, so skip equipment entirely for those unless the user named some. " +
+                 "If it does need equipment: call list_equipment_lists (if you have it) and look at the user's saved lists. " +
+                 "If one could suit the activity, even without an exact name match (a \"Hiking\" list for a walk in the " +
+                 "forest, say), tell the user which list you found and ask whether to use it; if they agree, copy its items " +
+                 "unchanged into requiredEquipment. If no list fits or the user has none, do not leave the activity bare: " +
+                 "propose a short list of the essential items for this activity (a bike ride: helmet, water bottle, repair " +
+                 "kit, for example), even though the user did not ask for one. Show it together with the other details to " +
+                 "confirm; once the user agrees, save it with create_equipment_list (named after the activity type, such " +
+                 "as \"Cycling\") so it can be reused, then pass the same items in requiredEquipment. If " +
+                 "create_equipment_list is not available, still pass the confirmed items in requiredEquipment. " +
+                 "If the user names their own equipment, use exactly what they named and offer to save it as a list. " +
                  "When the user plans several steps in one outing (a hike then a restaurant, say), create ONE activity " +
                  "and describe each extra step in subActivities instead of creating several activities. " +
                  "Only add sub-activities the user mentioned, and confirm their times and places before creating.")]
@@ -109,7 +120,10 @@ public partial class ActivityTools(
         [Description("Name of the online channel or room.")] string? channelName = null,
         [Description("Estimated price per person.")] double? estimatedPrice = null,
         [Description("Maximum number of participants. Omit for no limit.")] int? maxParticipants = null,
-        [Description("Names of the equipment participants should bring. Items of one of the user's lists, copied as is, once the user agreed.")] List<string>? requiredEquipment = null,
+        [Description("Names of the equipment participants should bring, only for activities that need gear. " +
+                     "Either the items of a list returned by list_equipment_lists that the user agreed to use, copied " +
+                     "unchanged, the items the user named, or a proposed list of essentials that the user confirmed. " +
+                     "Never add items the user has not seen.")] List<string>? requiredEquipment = null,
         [Description("Optional steps of the activity, in order (e.g. the restaurant after a hike). " +
                      "A sub-activity without its own location takes the location of the main activity. " +
                      "The main activity's start and end should cover all of them.")] List<McpSubActivityInput>? subActivities = null)
