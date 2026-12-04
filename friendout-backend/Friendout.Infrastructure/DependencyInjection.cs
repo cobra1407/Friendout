@@ -44,6 +44,7 @@ public static class DependencyInjection
         services.AddScoped<IParticipantService, ParticipantService>();
         services.AddScoped<ICommentService, CommentService>();
         services.AddScoped<IAccountDeletionService, AccountDeletionService>();
+        services.AddScoped<IMcpAccessTokenService, McpAccessTokenService>();
 
         // ---- Geocoding (reverse geocoding for Maps links with raw coordinates) ----
         services.AddHttpClient<IGeocodingService, NominatimGeocodingService>();

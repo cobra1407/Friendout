@@ -178,14 +178,6 @@ public class ActivityService : IActivityService
         return null;
     }
 
-    /// <summary>
-    /// True when any user-supplied URL of a localisation is unsafe: the Maps link must be an
-    /// http(s) URL, the virtual (invitation) link must be http(s) on a trusted platform.
-    /// Must be applied to the main activity AND to every sub-activity.
-    /// </summary>
-    private static bool HasUnsafeLocalisationUrls(string? mapLink, string? virtualUrl)
-        => !UrlSafety.IsHttpUrl(mapLink) || !UrlSafety.IsTrustedVirtualUrl(virtualUrl);
-
     public async Task<ServiceResult<List<ActivityDto>>> GetActivitiesAsync(string userId, ActivityFilterDto filter)
     {
         try
@@ -409,23 +401,10 @@ public class ActivityService : IActivityService
     {
         try
         {
-            if (createActivityDto.StartAt == default)
-                return ServiceResult<ActivityDto>.Failure("La date de debut est invalide.");
-            if (createActivityDto.EndAt < createActivityDto.StartAt)
-                return ServiceResult<ActivityDto>.Failure("La date de fin doit etre superieure ou egale a la date de debut.");
-            if (createActivityDto.EstimatedPrice.HasValue && createActivityDto.EstimatedPrice.Value < 0)
-                return ServiceResult<ActivityDto>.Failure("Le prix estime ne peut pas etre negatif.");
-            if (createActivityDto.MaxParticipants.HasValue && createActivityDto.MaxParticipants.Value < 1)
-                return ServiceResult<ActivityDto>.Failure("Le nombre maximum de participants doit etre d'au moins 1.");
-            if (createActivityDto.SubActivities.Any(sa => sa.Price.HasValue && sa.Price.Value < 0))
-                return ServiceResult<ActivityDto>.Failure("Le prix d'une sous-activite ne peut pas etre negatif.");
-            if (createActivityDto.SubActivities.Any(sa => sa.EndTime <= sa.StartTime))
-                return ServiceResult<ActivityDto>.Failure("L'heure de fin d'une sous-activite doit etre strictement apres l'heure de debut.");
-
-            // Validate every URL before any side effect (image upload, DB writes).
-            if (HasUnsafeLocalisationUrls(createActivityDto.MapLink, createActivityDto.VirtualUrl) ||
-                createActivityDto.SubActivities.Any(sa => HasUnsafeLocalisationUrls(sa.MapLink, sa.VirtualUrl)))
-                return ServiceResult<ActivityDto>.Failure("localisation.error_url_protocol");
+            // Validate everything before any side effect (image upload, DB writes).
+            var validationError = ActivityValidator.Validate(createActivityDto);
+            if (validationError is not null)
+                return ServiceResult<ActivityDto>.Failure(validationError);
 
             var requiredEquipmentNames = createActivityDto.RequiredEquipmentNames
                 .Where(name => !string.IsNullOrWhiteSpace(name))
@@ -586,17 +565,9 @@ public class ActivityService : IActivityService
     {
         try
         {
-            if (activityDto.StartAt == default) return ServiceResult<ActivityDto>.Failure("La date de debut est invalide.");
-            if (activityDto.EndAt < activityDto.StartAt) return ServiceResult<ActivityDto>.Failure("La date de fin doit etre superieure ou egale a la date de debut.");
-            if (activityDto.EstimatedPrice.HasValue && activityDto.EstimatedPrice.Value < 0) return ServiceResult<ActivityDto>.Failure("Le prix estime ne peut pas etre negatif.");
-            if (activityDto.MaxParticipants.HasValue && activityDto.MaxParticipants.Value < 1) return ServiceResult<ActivityDto>.Failure("Le nombre maximum de participants doit etre d'au moins 1.");
-            if (activityDto.SubActivities.Any(sa => sa.Price.HasValue && sa.Price.Value < 0)) return ServiceResult<ActivityDto>.Failure("Le prix d'une sous-activite ne peut pas etre negatif.");
-            if (activityDto.SubActivities.Any(sa => sa.EndTime <= sa.StartTime)) return ServiceResult<ActivityDto>.Failure("L'heure de fin d'une sous-activite doit etre strictement apres l'heure de debut.");
-
-            // Validate every URL before any side effect (image upload/deletion, DB writes).
-            if (HasUnsafeLocalisationUrls(activityDto.MapLink, activityDto.VirtualUrl) ||
-                activityDto.SubActivities.Any(sa => HasUnsafeLocalisationUrls(sa.MapLink, sa.VirtualUrl)))
-                return ServiceResult<ActivityDto>.Failure("localisation.error_url_protocol");
+            // Validate everything before any side effect (image upload/deletion, DB writes).
+            var validationError = ActivityValidator.Validate(activityDto);
+            if (validationError is not null) return ServiceResult<ActivityDto>.Failure(validationError);
 
             var activity = await _friendoutDbContext.Activities
                 .Include(a => a.Localisation).Include(a => a.Image)

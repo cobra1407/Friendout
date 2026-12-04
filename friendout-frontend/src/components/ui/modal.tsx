@@ -8,36 +8,42 @@ interface ModalProps {
     onClose: () => void
     children: React.ReactNode
     className?: string
+    displayCloseButton?: boolean
 }
 
-const Modal = ({ open, onClose, children, className }: ModalProps) => {
+const Modal = ({ open, onClose, children, className, displayCloseButton = true }: ModalProps) => {
     React.useEffect(() => {
-        if (!open) return
+        if (!open || !displayCloseButton) return
         const handler = (e: KeyboardEvent) => {
             if (e.key === "Escape") onClose()
         }
         document.addEventListener("keydown", handler)
         return () => document.removeEventListener("keydown", handler)
-    }, [open, onClose])
+    }, [open, onClose, displayCloseButton])
 
     if (!open) return null
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
             {/* Overlay */}
-            <div className="absolute inset-0 bg-black/50 cursor-pointer" onClick={onClose} />
+            <div
+                className={cn("absolute inset-0 bg-black/50", displayCloseButton && "cursor-pointer")}
+                onClick={displayCloseButton ? onClose : undefined}
+            />
             {/* Content */}
             <div className={cn(
                 "relative z-50 w-full max-w-[calc(100%-2rem)] sm:max-w-lg bg-background rounded-lg border shadow-lg p-6 grid gap-4",
                 className
             )}>
-                <button
-                    onClick={onClose}
-                    className="absolute top-4 right-4 opacity-70 hover:opacity-100 transition-opacity rounded-xs focus:outline-none focus:ring-2 focus:ring-ring cursor-pointer"
-                >
-                    <X className="h-4 w-4 cursor-pointer" />
-                    <span className="sr-only">{getTranslation("common.close")}</span>
-                </button>
+                {displayCloseButton && (
+                    <button
+                        onClick={onClose}
+                        className="absolute top-4 right-4 opacity-70 hover:opacity-100 transition-opacity rounded-xs focus:outline-none focus:ring-2 focus:ring-ring cursor-pointer"
+                    >
+                        <X className="h-4 w-4 cursor-pointer" />
+                        <span className="sr-only">{getTranslation("common.close")}</span>
+                    </button>
+                )}
                 {children}
             </div>
         </div>

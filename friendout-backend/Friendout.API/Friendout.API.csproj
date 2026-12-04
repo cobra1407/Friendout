@@ -25,6 +25,7 @@
 
     <ItemGroup>
       <ProjectReference Include="..\Friendout.Infrastructure\Friendout.Infrastructure.csproj" />
+      <ProjectReference Include="..\Friendout.Mcp\Friendout.Mcp.csproj" />
     </ItemGroup>
 
     <ItemGroup>

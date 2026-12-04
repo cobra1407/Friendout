@@ -11,6 +11,7 @@ import { PreferencesProfileSection } from "@/features/preferences/components/Pre
 import { PreferencesThemeSection } from "@/features/preferences/components/PreferencesThemeSection"
 import { PreferencesNotificationsSection } from "@/features/preferences/components/PreferencesNotificationsSection"
 import { PreferencesDangerZoneSection } from "@/features/preferences/components/PreferencesDangerZoneSection"
+import { PreferencesMcpTokensSection } from "@/features/preferences/components/PreferencesMcpTokensSection"
 import type { SupportedLocale } from "@/features/preferences/types/preferences.type"
 
 export default function PreferencesPage() {
@@ -106,6 +107,8 @@ export default function PreferencesPage() {
                         onChangeAccessRequestAlerts={handleAccessRequestAlertsChange}
                     />
                 </div>
+
+                <PreferencesMcpTokensSection />
 
                 <PreferencesDangerZoneSection />
             </div>

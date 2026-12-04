@@ -169,6 +169,40 @@ public class ActivityServiceTests
     }
 
     [Test]
+    public async Task CreateActivityAsync_WhenTitleTooLong_ReturnsFailure()
+    {
+        await using var context = TestDbContextFactory.CreateInMemoryContext(nameof(CreateActivityAsync_WhenTitleTooLong_ReturnsFailure));
+        var service = CreateService(context);
+        var dto = BuildMinimalCreateDto(DateTime.UtcNow.AddHours(1));
+        dto.Title = new string('a', 192);
+
+        var result = await service.CreateActivityAsync(dto, "user-1");
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorMessage.Should().Be("Le titre est obligatoire et limite a 191 caracteres.");
+        context.Activities.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task CreateActivityAsync_WhenSubActivityHasTwoLocalisations_ReturnsFailure()
+    {
+        await using var context = TestDbContextFactory.CreateInMemoryContext(nameof(CreateActivityAsync_WhenSubActivityHasTwoLocalisations_ReturnsFailure));
+        var service = CreateService(context);
+        var start = DateTime.UtcNow.AddHours(1);
+        var dto = BuildMinimalCreateDto(start);
+        dto.SubActivities =
+        [
+            new() { Name = "Sub", StartTime = start, EndTime = start.AddMinutes(30), Address = "1 rue A", MapLink = "https://maps.google.com/?q=A" }
+        ];
+
+        var result = await service.CreateActivityAsync(dto, "user-1");
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorMessage.Should().Be("Une sous-activite ne peut avoir qu'un seul type de localisation.");
+        context.Activities.Should().BeEmpty();
+    }
+
+    [Test]
     public async Task CreateActivityAsync_WithValidData_CreatesActivity()
     {
         await using var context = TestDbContextFactory.CreateInMemoryContext(nameof(CreateActivityAsync_WithValidData_CreatesActivity));

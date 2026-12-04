@@ -1,0 +1,40 @@
+using Friendout.Domain.Enums;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Friendout.Mcp.Authentication;
+
+public static class McpAuthenticationExtensions
+{
+    /// <summary>
+    /// Registers the MCP token scheme and its policies. The scheme is not the default one:
+    /// MCP tokens are only accepted where the <see cref="McpAuthenticationDefaults.Policy"/>
+    /// policy is explicitly applied.
+    /// </summary>
+    public static AuthenticationBuilder AddMcpAccessToken(this AuthenticationBuilder builder)
+    {
+        builder.AddScheme<AuthenticationSchemeOptions, McpAuthenticationHandler>(
+            McpAuthenticationDefaults.AuthenticationScheme, _ => { });
+
+        builder.Services.AddAuthorization(options =>
+        {
+            options.AddPolicy(McpAuthenticationDefaults.Policy, policy => policy
+                .AddAuthenticationSchemes(McpAuthenticationDefaults.AuthenticationScheme)
+                .RequireAuthenticatedUser());
+
+            AddScopePolicy(options, McpAuthenticationDefaults.ReadActivitiesPolicy, McpTokenScopes.ReadActivities);
+            AddScopePolicy(options, McpAuthenticationDefaults.CreateActivitiesPolicy, McpTokenScopes.CreateActivities);
+            AddScopePolicy(options, McpAuthenticationDefaults.JoinActivitiesPolicy, McpTokenScopes.JoinActivities);
+            AddScopePolicy(options, McpAuthenticationDefaults.UpdateActivitiesPolicy, McpTokenScopes.UpdateActivities);
+            AddScopePolicy(options, McpAuthenticationDefaults.ReadEquipmentListsPolicy, McpTokenScopes.ReadEquipmentLists);
+            AddScopePolicy(options, McpAuthenticationDefaults.WriteEquipmentListsPolicy, McpTokenScopes.WriteEquipmentLists);
+        });
+
+        return builder;
+    }
+
+    private static void AddScopePolicy(AuthorizationOptions options, string name, McpTokenScopes scope)
+        => options.AddPolicy(name, policy => policy
+            .RequireClaim(McpAuthenticationDefaults.ScopeClaimType, scope.ToString()));
+}

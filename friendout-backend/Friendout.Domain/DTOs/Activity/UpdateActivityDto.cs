@@ -3,7 +3,7 @@ using Friendout.Domain.Models;
 
 namespace Friendout.Domain.DTOs.Activity;
 
-public class UpdateActivityDto
+public class UpdateActivityDto : IActivityInput
 {
     public string Id { get; set; } = null!;
     public string Title { get; set; } = null!;

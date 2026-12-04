@@ -4,6 +4,7 @@ WORKDIR /src
 COPY Friendout.API/Friendout.API.csproj                       Friendout.API/
 COPY Friendout.Domain/Friendout.Domain.csproj                 Friendout.Domain/
 COPY Friendout.Infrastructure/Friendout.Infrastructure.csproj Friendout.Infrastructure/
+COPY Friendout.Mcp/Friendout.Mcp.csproj                       Friendout.Mcp/
 
 RUN dotnet restore Friendout.API/Friendout.API.csproj
 
