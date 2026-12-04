@@ -1,5 +1,5 @@
 ﻿# ─── Step 1: Build React ────────────────────────────────────────────────────────────────────────────────────────────────
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 
 # Copy manifests and install dependencies
@@ -9,7 +9,8 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml ./
 
 # Enable corepack and prepare pnpm using the version from package.json
-RUN corepack enable && corepack prepare --activate
+# Node 25+ no longer bundles corepack, so it has to be installed from npm first.
+RUN npm install -g corepack@0.36.0 && corepack enable && corepack prepare --activate
 
 # onlyBuiltDependencies in package.json allows esbuild and @parcel/watcher
 # to run their native scripts without interaction.
