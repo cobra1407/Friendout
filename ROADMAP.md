@@ -24,7 +24,7 @@ Friendout already supports:
 - Activity search & filtering
 - Equipment management for activities (what's needed for an activity)
 - User-created equipment list templates (reusable across activities, so you don't re-enter the same gear list every time you create an activity)
-- MCP server (AI integration): connect your own AI assistant (Claude, etc.) to search, create (with sub-activities and equipment taken from your lists), update and join activities in natural language. Access goes through personal access tokens with scopes, an expiry date and revocation
+- MCP server (AI integration): connect your own AI assistant (Claude, etc.) to search, create (with sub-activities and equipment taken from your lists), update and join activities, and to create or edit your reusable equipment lists, in natural language. Access goes through personal access tokens with scopes, an expiry date and revocation
 - Rate limiting
 - Comments on activities
 - In-app notifications (with per-user notification settings, in addition to email)

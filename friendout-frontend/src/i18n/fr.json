@@ -254,7 +254,8 @@
         "CreateActivities": "Créer des activités",
         "UpdateActivities": "Modifier mes activités",
         "JoinActivities": "Gérer mes participations",
-        "ReadEquipmentLists": "Lire mes listes d'équipement"
+        "ReadEquipmentLists": "Lire mes listes d'équipement",
+        "WriteEquipmentLists": "Créer et modifier mes listes d'équipement"
       },
       "lifetime_label": "Expiration",
       "lifetime_days": "{{days}} jours",

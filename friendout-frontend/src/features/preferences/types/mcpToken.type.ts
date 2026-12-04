@@ -1,4 +1,11 @@
-export const MCP_SCOPES = ["ReadActivities", "CreateActivities", "UpdateActivities", "JoinActivities", "ReadEquipmentLists"] as const
+export const MCP_SCOPES = [
+    "ReadActivities",
+    "CreateActivities",
+    "UpdateActivities",
+    "JoinActivities",
+    "ReadEquipmentLists",
+    "WriteEquipmentLists",
+] as const
 
 export type McpScope = (typeof MCP_SCOPES)[number]
 

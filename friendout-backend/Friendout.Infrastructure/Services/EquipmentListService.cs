@@ -17,6 +17,11 @@ namespace Friendout.Infrastructure.Services;
 /// </summary>
 public class EquipmentListService : IEquipmentListService
 {
+    // Same as the database columns (varchar(191)); beyond that the save would fail with a generic error.
+    public const int MaxNameLength = 191;
+    public const int MaxItemsPerList = 100;
+    public const int MaxListsPerUser = 50;
+
     private readonly FriendoutDbContext _friendoutDbContext;
     private readonly ILogger<EquipmentListService> _logger;
 
@@ -72,11 +77,19 @@ public class EquipmentListService : IEquipmentListService
 
         var name = request.Name.Trim();
 
+        var contentError = ValidateContent(name, request.Items);
+        if (contentError is not null)
+            return ServiceResult<EquipmentListDto>.Failure(contentError);
+
         var nameTaken = await _friendoutDbContext.EquipmentLists
             .AnyAsync(l => l.UserId == userId && l.Name == name);
 
         if (nameTaken)
             return ServiceResult<EquipmentListDto>.Failure("You already have an equipment list with this name");
+
+        var listCount = await _friendoutDbContext.EquipmentLists.CountAsync(l => l.UserId == userId);
+        if (listCount >= MaxListsPerUser)
+            return ServiceResult<EquipmentListDto>.Failure("You have reached the maximum number of equipment lists");
 
         try
         {
@@ -108,6 +121,10 @@ public class EquipmentListService : IEquipmentListService
             return ServiceResult<EquipmentListDto>.Failure("Name is required");
 
         var name = request.Name.Trim();
+
+        var contentError = ValidateContent(name, request.Items);
+        if (contentError is not null)
+            return ServiceResult<EquipmentListDto>.Failure(contentError);
 
         try
         {
@@ -165,6 +182,26 @@ public class EquipmentListService : IEquipmentListService
             _logger.LogError(ex, "Failed to delete equipment list {EquipmentListId}", equipmentListId);
             return ServiceResult<bool>.Failure("An error occurred while deleting the equipment list");
         }
+    }
+
+    /// <summary>
+    /// Returns the first problem found in a list's name and items, or null when they are valid.
+    /// Applied to every entry point (web API, MCP) because this is where the rules live.
+    /// </summary>
+    private static string? ValidateContent(string trimmedName, List<string> rawItems)
+    {
+        if (trimmedName.Length > MaxNameLength)
+            return "Name is too long";
+
+        var items = SanitizeItems(rawItems);
+
+        if (items.Count > MaxItemsPerList)
+            return "Too many items in the list";
+
+        if (items.Any(item => item.Length > MaxNameLength))
+            return "An item name is too long";
+
+        return null;
     }
 
     /// <summary>

@@ -43,7 +43,7 @@ public class McpAccessTokenServiceTests
     }
 
     [TestCase(McpTokenScopes.None)]
-    [TestCase((McpTokenScopes)32)]
+    [TestCase((McpTokenScopes)64)] // First bit that is not a scope yet: must stay refused.
     public async Task CreateAsync_WhenScopesInvalid_ReturnsFailure(McpTokenScopes scopes)
     {
         await using var context = await CreateContextAsync($"{nameof(CreateAsync_WhenScopesInvalid_ReturnsFailure)}-{(int)scopes}");

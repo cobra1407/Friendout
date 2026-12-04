@@ -252,6 +252,7 @@
         "CreateActivities": "Create activities",
         "UpdateActivities": "Edit my activities",
         "ReadEquipmentLists": "Read my equipment lists",
+        "WriteEquipmentLists": "Create and edit my equipment lists",
         "JoinActivities": "Manage my participation"
       },
       "lifetime_label": "Expiration",
