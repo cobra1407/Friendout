@@ -1,11 +1,13 @@
 using System;
 using System.Linq;
 using System.Security.Cryptography;
+using System.Text;
 using System.Threading.Tasks;
 using Friendout.Domain.Context;
 using Friendout.Domain.Models;
 using Friendout.Infrastructure.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Friendout.Infrastructure.Services;
 
@@ -14,20 +16,23 @@ namespace Friendout.Infrastructure.Services;
 ///
 /// Security design:
 /// - Tokens are 256-bit random values (cryptographically secure).
+/// - Only their SHA-256 hash is stored: reading the database does not give usable tokens.
 /// - Each token is single-use: consuming it immediately creates a new one (rotation).
-/// - Expired and revoked tokens are kept in the database for audit purposes
-///   but are rejected during validation.
-/// - If a revoked token is presented (replay attack), all tokens for that user
-///   should ideally be revoked. This is a future improvement.
+/// - A rotated token is kept, flagged IsRevoked, until it expires. Presenting it again means
+///   two parties hold it, so every session of that user is ended.
+/// - Logout and login delete tokens instead of flagging them, so that an old device presenting
+///   one is simply refused and does not end the current session.
 /// </summary>
 public class RefreshTokenService : IRefreshTokenService
 {
     private readonly FriendoutDbContext _db;
+    private readonly ILogger<RefreshTokenService> _logger;
     private const int TokenLifetimeDays = 30;
 
-    public RefreshTokenService(FriendoutDbContext db)
+    public RefreshTokenService(FriendoutDbContext db, ILogger<RefreshTokenService> logger)
     {
         _db = db;
+        _logger = logger;
     }
 
     /// <inheritdoc />
@@ -37,7 +42,7 @@ public class RefreshTokenService : IRefreshTokenService
 
         var refreshToken = new RefreshToken
         {
-            Token     = rawToken,
+            Token     = HashToken(rawToken),
             UserId    = userId,
             CreatedAt = DateTime.UtcNow,
             ExpiresAt = DateTime.UtcNow.AddDays(TokenLifetimeDays),
@@ -53,13 +58,22 @@ public class RefreshTokenService : IRefreshTokenService
     /// <inheritdoc />
     public async Task<RefreshToken?> ValidateAsync(string token)
     {
+        var hash = HashToken(token);
         var refreshToken = await _db.RefreshTokens
             .Include(t => t.User)
-            .FirstOrDefaultAsync(t => t.Token == token);
+            .FirstOrDefaultAsync(t => t.Token == hash);
 
         if (refreshToken is null)       return null; // token not found
-        if (refreshToken.IsRevoked)     return null; // already used or explicitly revoked
         if (refreshToken.ExpiresAt < DateTime.UtcNow) return null; // expired
+
+        if (refreshToken.IsRevoked)
+        {
+            _logger.LogWarning(
+                "Rotated refresh token presented again for user {UserId}: ending all sessions.",
+                refreshToken.UserId);
+            await RevokeAllAsync(refreshToken.UserId);
+            return null;
+        }
 
         return refreshToken;
     }
@@ -67,32 +81,41 @@ public class RefreshTokenService : IRefreshTokenService
     /// <inheritdoc />
     public async Task RevokeAsync(string token)
     {
+        var hash = HashToken(token);
         var refreshToken = await _db.RefreshTokens
-            .FirstOrDefaultAsync(t => t.Token == token);
+            .FirstOrDefaultAsync(t => t.Token == hash);
 
         if (refreshToken is null) return;
 
-        refreshToken.IsRevoked = true;
+        _db.RefreshTokens.Remove(refreshToken);
         await _db.SaveChangesAsync();
     }
 
     /// <inheritdoc />
     public async Task<string> RotateAsync(string oldToken, string userId)
     {
-        // Revoke the old token first — it must never be usable again.
-        await RevokeAsync(oldToken);
+        // Flag the old token first — it must never be usable again.
+        var hash = HashToken(oldToken);
+        var previous = await _db.RefreshTokens
+            .FirstOrDefaultAsync(t => t.Token == hash);
 
-        // Issue a fresh token for the same user.
+        if (previous is not null)
+            previous.IsRevoked = true;
+
+        // Issue a fresh token for the same user (saved together with the flag above).
         return await CreateAsync(userId);
     }
 
     /// <inheritdoc />
     public async Task RevokeAllAsync(string userId)
     {
-        await _db.RefreshTokens
-            .Where(t => t.UserId == userId && !t.IsRevoked && t.ExpiresAt > DateTime.UtcNow)
-            .ExecuteUpdateAsync(s => s.SetProperty(t => t.IsRevoked, true));
+        _db.RefreshTokens.RemoveRange(
+            await _db.RefreshTokens.Where(t => t.UserId == userId).ToListAsync());
+        await _db.SaveChangesAsync();
     }
+
+    private static string HashToken(string token) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 
     /// <summary>
     /// Generates a cryptographically secure random token (256 bits, URL-safe base64).

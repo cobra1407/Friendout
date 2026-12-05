@@ -9,7 +9,7 @@ namespace Friendout.Infrastructure.Interfaces;
 public interface IRefreshTokenService
 {
     /// <summary>
-    /// Creates a new refresh token for the given user, persists it to the database,
+    /// Creates a new refresh token for the given user, persists its hash to the database,
     /// and returns the raw token value to be sent to the client as a cookie.
     /// </summary>
     Task<string> CreateAsync(string userId);
@@ -17,13 +17,13 @@ public interface IRefreshTokenService
     /// <summary>
     /// Validates the given raw token value.
     /// Returns the RefreshToken entity if valid, null otherwise.
-    /// A token is invalid if it does not exist, is expired, or has been revoked.
+    /// A token is invalid if it does not exist, is expired, or has already been rotated.
+    /// Presenting a rotated token ends all of the user's sessions.
     /// </summary>
     Task<RefreshToken?> ValidateAsync(string token);
 
     /// <summary>
-    /// Revokes a token by marking it as revoked in the database.
-    /// Called on logout or when a rotation anomaly is detected.
+    /// Revokes a token by deleting it from the database. Called on logout.
     /// </summary>
     Task RevokeAsync(string token);
 
@@ -34,8 +34,8 @@ public interface IRefreshTokenService
     Task<string> RotateAsync(string oldToken, string userId);
 
     /// <summary>
-    /// Revokes all active refresh tokens for a given user.
-    /// Called on login to ensure only one active session exists per user.
+    /// Deletes all refresh tokens of a given user.
+    /// Called on login (one active session per user) and when token reuse is detected.
     /// </summary>
     Task RevokeAllAsync(string userId);
 }
