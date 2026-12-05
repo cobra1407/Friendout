@@ -1,0 +1,30 @@
+name: Docker build
+
+# Builds both images on every pull request, so a broken Dockerfile is caught
+# before it reaches main (and the server). Nothing is pushed to a registry.
+# No path filter: a required check that never runs would block the merge.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Image ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [backend, frontend]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Same context and Dockerfile as in docker-compose.yml
+      - name: Build image
+        run: docker build --pull ./friendout-${{ matrix.service }}
