@@ -6,13 +6,13 @@ WORKDIR /app
 # --frozen-lockfile: ensures build reproducibility
 # approve-builds   : authorizes native scripts for esbuild and @parcel/watcher
 #                    (necessary for Vite to work correctly)
-COPY package.json pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 
 # Enable corepack and prepare pnpm using the version from package.json
 # Node 25+ no longer bundles corepack, so it has to be installed from npm first.
 RUN npm install -g corepack@0.36.0 && corepack enable && corepack prepare --activate
 
-# onlyBuiltDependencies in package.json allows esbuild and @parcel/watcher
+# allowBuilds in pnpm-workspace.yaml allows esbuild and @parcel/watcher
 # to run their native scripts without interaction.
 RUN pnpm install --frozen-lockfile
 
