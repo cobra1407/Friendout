@@ -1,0 +1,14 @@
+# Since pnpm 11, these settings are no longer read from the "pnpm" field of package.json.
+
+# Packages allowed to run their install scripts.
+allowBuilds:
+  esbuild: true
+  "@parcel/watcher": true
+
+# Each rule only redirects requests that touch the old range.
+overrides:
+  "cross-spawn@>=7.0.0 <7.1.0": "^7.1.0"
+  "follow-redirects@<1.16.2": "^1.16.2"
+  "seroval@<1.6.2": "^1.6.2"
+  "seroval-plugins@<1.6.2": "^1.6.2"
+  "minimatch@>=11.0.6 <=11.0.9": "^11.0.10"
