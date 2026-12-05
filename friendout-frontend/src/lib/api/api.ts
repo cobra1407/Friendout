@@ -12,6 +12,14 @@ const api = axios.create({
 // rotated refresh token isn't invalidated by a second call before it's used.
 let refreshPromise: Promise<unknown> | null = null;
 
+// Tabs share the cookies but not refreshPromise. The lock makes them refresh one after the
+// other, so none sends an already rotated token (the backend would end the session).
+// navigator.locks only exists over HTTPS or on localhost.
+const refreshSession = (): Promise<unknown> =>
+  navigator.locks
+    ? navigator.locks.request("friendout-auth-refresh", () => api.post("/auth/refresh"))
+    : api.post("/auth/refresh");
+
 api.interceptors.response.use(
   response => response,
   async (error) => {
@@ -36,7 +44,7 @@ api.interceptors.response.use(
 
       try {
         if (!refreshPromise) {
-          refreshPromise = api.post("/auth/refresh").finally(() => {
+          refreshPromise = refreshSession().finally(() => {
             refreshPromise = null;
           });
         }
