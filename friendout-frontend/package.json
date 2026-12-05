@@ -53,9 +53,10 @@
       "@parcel/watcher"
     ],
     "overrides": {
-      "follow-redirects": ">=1.16.2",
-      "seroval": "^1.6.2",
-      "seroval-plugins": "^1.6.2"
+      "cross-spawn@>=7.0.0 <7.1.0": "^7.1.0",
+      "follow-redirects@<1.16.2": "^1.16.2",
+      "seroval@<1.6.2": "^1.6.2",
+      "seroval-plugins@<1.6.2": "^1.6.2"
     }
   },
   "devDependencies": {
