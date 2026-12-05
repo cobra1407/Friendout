@@ -264,6 +264,8 @@ public static class AuthenticationExtensions
         options.Scope.Add("email");
         options.Scope.Add("guilds");
         options.ClaimActions.MapJsonKey("urn:discord:guilds", "guilds");
+        // Whether Discord has verified the email: an unverified one proves nothing about identity.
+        options.ClaimActions.MapJsonKey("urn:discord:verified", "verified");
 
         options.Events.OnTicketReceived = async context =>
         {
