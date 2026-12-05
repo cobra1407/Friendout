@@ -17,9 +17,15 @@ public static class ApplicationExtensions
         services.Configure<ForwardedHeadersOptions>(options =>
         {
             options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-            // Clear default restrictions so all proxies in the Docker network are trusted.
-            options.KnownNetworks.Clear();
+            // Only trust X-Forwarded-* added by our own proxies. With empty lists, any client
+            // could forge X-Forwarded-For and get a fresh rate limit bucket on every request.
+            options.KnownIPNetworks.Clear();
             options.KnownProxies.Clear();
+            // Loopback (local development) and Docker's default address range.
+            options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse("127.0.0.0/8"));
+            options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse("172.16.0.0/12"));
+            options.KnownProxies.Add(System.Net.IPAddress.IPv6Loopback);
+            // An external reverse proxy on another machine must be added to KnownProxies.
             // ForwardLimit defaults to 1 hop — too low when there's an external proxy/CDN
             // in front of this container's own nginx (2+ hops). Otherwise every visitor can
             // resolve to the same IP, silently sharing the per-IP rate limiter across everyone.
