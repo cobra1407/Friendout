@@ -115,7 +115,13 @@ public class OAuthCallbackController : ControllerBase
 
         var googleId = claims.FirstOrDefault(c => c.Type == ClaimTypes.NameIdentifier)?.Value;
         var username = claims.FirstOrDefault(c => c.Type == ClaimTypes.Name)?.Value;
-        var email = claims.FirstOrDefault(c => c.Type == ClaimTypes.Email)?.Value;
+        var emailVerified = bool.TryParse(
+            claims.FirstOrDefault(c => c.Type == "urn:google:email_verified")?.Value,
+            out var verified) && verified;
+        // The email is used to link accounts, so an unverified one is ignored entirely.
+        var email = emailVerified
+            ? claims.FirstOrDefault(c => c.Type == ClaimTypes.Email)?.Value
+            : null;
         var avatarUrl = claims.FirstOrDefault(c => c.Type == "urn:google:picture")?.Value;
 
         if (string.IsNullOrEmpty(googleId))

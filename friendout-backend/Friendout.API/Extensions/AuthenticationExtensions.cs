@@ -179,6 +179,8 @@ public static class AuthenticationExtensions
         // Map the profile picture claim. The `picture` field from Google's userinfo
         // response is a plain string URL, so a simple JSON key mapping is enough.
         options.ClaimActions.MapJsonKey("urn:google:picture", "picture");
+        // Whether Google has verified the email (not mapped by default): an unverified one proves nothing about identity.
+        options.ClaimActions.MapJsonKey("urn:google:email_verified", "email_verified");
 
         options.Scope.Add("openid");
         options.Scope.Add("profile");
