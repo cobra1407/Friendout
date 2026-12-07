@@ -402,7 +402,7 @@ public class ActivityService : IActivityService
         try
         {
             // Validate everything before any side effect (image upload, DB writes).
-            var validationError = ActivityValidator.Validate(createActivityDto);
+            var validationError = ActivityValidator.ValidateForCreation(createActivityDto);
             if (validationError is not null)
                 return ServiceResult<ActivityDto>.Failure(validationError);
 

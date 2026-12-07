@@ -9,6 +9,7 @@ using Friendout.Infrastructure.Enums;
 using Friendout.Infrastructure.Interfaces;
 using Friendout.Infrastructure.Options;
 using Friendout.Infrastructure.Services;
+using Friendout.Infrastructure.Utils;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -145,6 +146,77 @@ public class ActivityServiceTests
 
         result.IsSuccess.Should().BeFalse();
         result.ErrorMessage.Should().Be("La date de fin doit etre superieure ou egale a la date de debut.");
+    }
+
+    [Test]
+    public async Task CreateActivityAsync_WhenStartInPast_ReturnsFailureAndSavesNothing()
+    {
+        await using var context = TestDbContextFactory.CreateInMemoryContext(nameof(CreateActivityAsync_WhenStartInPast_ReturnsFailureAndSavesNothing));
+        var service = CreateService(context);
+
+        // The real-world bug: a client sent "tomorrow" but with the wrong year.
+        var result = await service.CreateActivityAsync(BuildMinimalCreateDto(DateTime.UtcNow.AddYears(-2).AddDays(1)), "user-1");
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorMessage.Should().Be("La date de debut ne peut pas etre dans le passe.");
+        context.Activities.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task CreateActivityAsync_WhenStartBeyondTolerance_ReturnsFailure()
+    {
+        await using var context = TestDbContextFactory.CreateInMemoryContext(nameof(CreateActivityAsync_WhenStartBeyondTolerance_ReturnsFailure));
+        var service = CreateService(context);
+
+        var tooOld = DateTime.UtcNow - ActivityValidator.PastStartTolerance - TimeSpan.FromMinutes(1);
+        var result = await service.CreateActivityAsync(BuildMinimalCreateDto(tooOld), "user-1");
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorMessage.Should().Be("La date de debut ne peut pas etre dans le passe.");
+    }
+
+    [Test]
+    public async Task CreateActivityAsync_WhenStartJustBeforeNow_WithinTolerance_Succeeds()
+    {
+        await using var context = TestDbContextFactory.CreateInMemoryContext(nameof(CreateActivityAsync_WhenStartJustBeforeNow_WithinTolerance_Succeeds));
+        var user = new User { Id = "user-tolerance", Name = "Tolerance User", Email = "tolerance@example.com" };
+        context.Users.Add(user);
+        await context.SaveChangesAsync();
+        var service = CreateService(context);
+
+        var result = await service.CreateActivityAsync(BuildMinimalCreateDto(DateTime.UtcNow.AddMinutes(-1)), user.Id);
+
+        result.IsSuccess.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task UpdateActivityAsync_WhenActivityAlreadyTookPlace_StillAllowsEditing()
+    {
+        await using var context = TestDbContextFactory.CreateInMemoryContext(nameof(UpdateActivityAsync_WhenActivityAlreadyTookPlace_StillAllowsEditing));
+
+        var creator = new User { Id = "creator-past", Name = "Creator", Email = "creator-past@example.com" };
+        var pastStart = DateTime.UtcNow.AddDays(-10);
+        var activity = new Activity
+        {
+            Id = "activity-past", Title = "Initial", Description = "Desc",
+            StartAt = pastStart, EndAt = pastStart.AddHours(2),
+            CreatedBy = creator.Id, Creator = creator,
+            Localisation = new Localisation { Id = "loc-past", Type = LocalisationType.Address, DisplayName = "Paris" }
+        };
+        context.Users.Add(creator);
+        context.Activities.Add(activity);
+        await context.SaveChangesAsync();
+
+        var service = CreateService(context);
+
+        var result = await service.UpdateActivityAsync(new UpdateActivityDto
+        {
+            Id = activity.Id, Title = "Fixed typo", Description = "Desc",
+            StartAt = pastStart, EndAt = pastStart.AddHours(2),
+        }, creator.Id);
+
+        result.IsSuccess.Should().BeTrue("the past-date rule only applies when an activity is created");
+        result.Data!.Title.Should().Be("Fixed typo");
     }
 
     [Test]
@@ -601,7 +673,7 @@ public class ActivityServiceTests
         await context.SaveChangesAsync();
 
         var service = CreateService(context);
-        var startAt = new DateTime(2026, 8, 15, 18, 0, 0, DateTimeKind.Utc);
+        var startAt = DateTime.UtcNow.Date.AddDays(30).AddHours(18);
         var result = await service.CreateActivityAsync(BuildMinimalCreateDto(startAt), user.Id);
 
         result.IsSuccess.Should().BeTrue();
@@ -617,7 +689,7 @@ public class ActivityServiceTests
         await context.SaveChangesAsync();
 
         var service = CreateService(context);
-        var startAt = new DateTime(2026, 8, 15, 18, 0, 0, DateTimeKind.Utc);
+        var startAt = DateTime.UtcNow.Date.AddDays(30).AddHours(18);
         var result = await service.CreateActivityAsync(BuildMinimalCreateDto(startAt), user.Id);
 
         result.IsSuccess.Should().BeTrue();
@@ -633,7 +705,7 @@ public class ActivityServiceTests
         await context.SaveChangesAsync();
 
         var service = CreateService(context);
-        var created = await service.CreateActivityAsync(BuildMinimalCreateDto(new DateTime(2026, 8, 15, 18, 0, 0, DateTimeKind.Utc)), user.Id);
+        var created = await service.CreateActivityAsync(BuildMinimalCreateDto(DateTime.UtcNow.Date.AddDays(30).AddHours(18)), user.Id);
         created.IsSuccess.Should().BeTrue();
 
         var newStartAt = new DateTime(2026, 9, 1, 10, 0, 0, DateTimeKind.Utc);
