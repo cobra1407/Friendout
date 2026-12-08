@@ -9,7 +9,7 @@ namespace Friendout.Domain.DTOs.EquipmentList;
 public class UpdateEquipmentListDto
 {
     [Required]
-    [MaxLength(191)]
+    [MaxLength(ValidationLimits.MaxNameLength)]
     public string Name { get; set; } = null!;
 
     /// <summary>

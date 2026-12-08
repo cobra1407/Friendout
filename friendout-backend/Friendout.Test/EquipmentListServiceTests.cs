@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Friendout.Domain.Constants;
 using Friendout.Domain.DTOs.EquipmentList;
 using Friendout.Infrastructure.Services;
 
@@ -35,7 +36,7 @@ public class EquipmentListServiceTests
 
         var result = await service.CreateEquipmentListAsync(UserId, new CreateEquipmentListDto
         {
-            Name = new string('a', EquipmentListService.MaxNameLength + 1)
+            Name = new string('a', ValidationLimits.MaxNameLength + 1)
         });
 
         result.IsSuccess.Should().BeFalse();
@@ -52,7 +53,7 @@ public class EquipmentListServiceTests
         var result = await service.CreateEquipmentListAsync(UserId, new CreateEquipmentListDto
         {
             Name = "Hiking",
-            Items = [new string('a', EquipmentListService.MaxNameLength + 1)]
+            Items = [new string('a', ValidationLimits.MaxNameLength + 1)]
         });
 
         result.IsSuccess.Should().BeFalse();
@@ -68,7 +69,7 @@ public class EquipmentListServiceTests
         var result = await service.CreateEquipmentListAsync(UserId, new CreateEquipmentListDto
         {
             Name = "Everything",
-            Items = Enumerable.Range(1, EquipmentListService.MaxItemsPerList + 1).Select(i => $"Item {i}").ToList()
+            Items = Enumerable.Range(1, ValidationLimits.MaxEquipmentListItems + 1).Select(i => $"Item {i}").ToList()
         });
 
         result.IsSuccess.Should().BeFalse();
@@ -85,7 +86,7 @@ public class EquipmentListServiceTests
         var result = await service.CreateEquipmentListAsync(UserId, new CreateEquipmentListDto
         {
             Name = "Repeated",
-            Items = Enumerable.Repeat("Boots", EquipmentListService.MaxItemsPerList + 20).ToList()
+            Items = Enumerable.Repeat("Boots", ValidationLimits.MaxEquipmentListItems + 20).ToList()
         });
 
         result.IsSuccess.Should().BeTrue();
@@ -98,7 +99,7 @@ public class EquipmentListServiceTests
         await using var context = TestDbContextFactory.CreateInMemoryContext(nameof(CreateEquipmentListAsync_WhenTheUserHasTooManyLists_ReturnsFailure));
         var service = CreateService(context);
 
-        for (var i = 0; i < EquipmentListService.MaxListsPerUser; i++)
+        for (var i = 0; i < ValidationLimits.MaxEquipmentListsPerUser; i++)
             (await service.CreateEquipmentListAsync(UserId, new CreateEquipmentListDto { Name = $"List {i}" }))
                 .IsSuccess.Should().BeTrue();
 
@@ -124,7 +125,7 @@ public class EquipmentListServiceTests
         var result = await service.UpdateEquipmentListAsync(created.Data!.Id, UserId, new UpdateEquipmentListDto
         {
             Name = "Hiking",
-            Items = Enumerable.Range(1, EquipmentListService.MaxItemsPerList + 1).Select(i => $"Item {i}").ToList()
+            Items = Enumerable.Range(1, ValidationLimits.MaxEquipmentListItems + 1).Select(i => $"Item {i}").ToList()
         });
 
         result.IsSuccess.Should().BeFalse();

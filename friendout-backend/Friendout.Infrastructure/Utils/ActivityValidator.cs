@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Friendout.Domain.DTOs.Activity;
+using static Friendout.Domain.Constants.ValidationLimits;
 
 namespace Friendout.Infrastructure.Utils;
 
@@ -10,11 +11,6 @@ namespace Friendout.Infrastructure.Utils;
 /// </summary>
 public static class ActivityValidator
 {
-    private const int MaxNameLength = 191;
-    private const int MaxLocalisationLength = 500;
-    private const int MaxChannelNameLength = 100;
-    private const int MaxParticipantsLimit = 10000;
-
     /// <summary>
     /// How far in the past a new activity may start. Absorbs clock skew between client and
     /// server and the time a person spends filling the form, so "starting right now" still works.
@@ -69,8 +65,8 @@ public static class ActivityValidator
             return $"Le titre est obligatoire et limite a {MaxNameLength} caracteres.";
         if (string.IsNullOrWhiteSpace(input.Description))
             return "La description est obligatoire.";
-        if (input.MaxParticipants > MaxParticipantsLimit)
-            return $"Le nombre maximum de participants ne peut pas depasser {MaxParticipantsLimit}.";
+        if (input.MaxParticipants > MaxParticipantsPerActivity)
+            return $"Le nombre maximum de participants ne peut pas depasser {MaxParticipantsPerActivity}.";
         if (IsTooLong(input.Address, MaxLocalisationLength) ||
             IsTooLong(input.MapLink, MaxLocalisationLength) ||
             IsTooLong(input.VirtualUrl, MaxLocalisationLength))

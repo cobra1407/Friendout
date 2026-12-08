@@ -1,13 +1,14 @@
 using System.ComponentModel.DataAnnotations;
+using Friendout.Domain.Constants;
 
 namespace friendout_backend.RequestModels.SubActivity;
 
 public class CreateSubActivityRequest
 {
-    [MaxLength(191)]
+    [MaxLength(ValidationLimits.MaxNameLength)]
     public string? Id { get; set; }
 
-    [Required, MaxLength(191)]
+    [Required, MaxLength(ValidationLimits.MaxNameLength)]
     public string Name { get; set; } = null!;
 
     [Required]
@@ -19,15 +20,15 @@ public class CreateSubActivityRequest
 
     public double? Price { get; set; }
 
-    [MaxLength(500)]
+    [MaxLength(ValidationLimits.MaxLocalisationLength)]
     public string? Address { get; set; }
 
-    [MaxLength(500)]
+    [MaxLength(ValidationLimits.MaxLocalisationLength)]
     public string? MapLink { get; set; }
 
-    [MaxLength(500)]
+    [MaxLength(ValidationLimits.MaxLocalisationLength)]
     public string? VirtualUrl { get; set; }
 
-    [MaxLength(100)]
+    [MaxLength(ValidationLimits.MaxChannelNameLength)]
     public string? VirtualChannelName { get; set; }
 }

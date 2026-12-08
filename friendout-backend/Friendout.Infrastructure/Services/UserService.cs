@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
+using Friendout.Domain.Constants;
 using Friendout.Domain.Context;
 using Friendout.Domain.DTOs.User;
 using Friendout.Domain.Enums;
@@ -167,7 +168,7 @@ public class UserService : IUserService
         var name = dto.Name?.Trim();
         if (string.IsNullOrWhiteSpace(name))
             return ServiceResult<UserProfileDto>.Failure("Name cannot be empty.");
-        if (name.Length > 191)
+        if (name.Length > ValidationLimits.MaxNameLength)
             return ServiceResult<UserProfileDto>.Failure("Name is too long.");
 
         var user = await _friendoutDbContext.Users.FirstOrDefaultAsync(u => u.Id == userId);

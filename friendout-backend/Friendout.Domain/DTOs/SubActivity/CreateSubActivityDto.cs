@@ -1,13 +1,14 @@
 using System.ComponentModel.DataAnnotations;
+using Friendout.Domain.Constants;
 
 namespace Friendout.Domain.DTOs.SubActivity;
 
 public class CreateSubActivityDto
 {
-    [MaxLength(191)]
+    [MaxLength(ValidationLimits.MaxNameLength)]
     public string? Id { get; set; }
 
-    [Required, MaxLength(191)]
+    [Required, MaxLength(ValidationLimits.MaxNameLength)]
     public string Name { get; set; } = null!;
 
     [Required]
