@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Friendout.Domain.Constants;
 using Friendout.Domain.DTOs.SubActivity;
 using Friendout.Domain.Models;
 
@@ -10,7 +11,7 @@ namespace Friendout.Domain.DTOs.Activity
     /// </summary>
     public class CreateActivityDto : IActivityInput
     {
-        [Required, MaxLength(191)]
+        [Required, MaxLength(ValidationLimits.MaxNameLength)]
         public string Title { get; set; } = null!;
 
         [Required]
@@ -22,19 +23,19 @@ namespace Friendout.Domain.DTOs.Activity
         [Required]
         public DateTime EndAt { get; set; }
 
-        [Required, MaxLength(191)]
+        [Required, MaxLength(ValidationLimits.MaxNameLength)]
         public string Time { get; set; } = null!;
         
-        [MaxLength(500)]
+        [MaxLength(ValidationLimits.MaxLocalisationLength)]
         public string? Address { get; set; }
 
-        [MaxLength(500)]
+        [MaxLength(ValidationLimits.MaxLocalisationLength)]
         public string? MapLink { get; set; }
 
-        [MaxLength(500)]
+        [MaxLength(ValidationLimits.MaxLocalisationLength)]
         public string? VirtualUrl { get; set; }
 
-        [MaxLength(100)]
+        [MaxLength(ValidationLimits.MaxChannelNameLength)]
         public string? ChannelName { get; set; }
         
         public double? EstimatedPrice { get; set; }

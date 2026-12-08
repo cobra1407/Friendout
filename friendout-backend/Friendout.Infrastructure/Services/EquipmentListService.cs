@@ -9,6 +9,7 @@ using Friendout.Domain.Models;
 using Friendout.Infrastructure.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using static Friendout.Domain.Constants.ValidationLimits;
 
 namespace Friendout.Infrastructure.Services;
 
@@ -17,11 +18,6 @@ namespace Friendout.Infrastructure.Services;
 /// </summary>
 public class EquipmentListService : IEquipmentListService
 {
-    // Same as the database columns (varchar(191)); beyond that the save would fail with a generic error.
-    public const int MaxNameLength = 191;
-    public const int MaxItemsPerList = 100;
-    public const int MaxListsPerUser = 50;
-
     private readonly FriendoutDbContext _friendoutDbContext;
     private readonly ILogger<EquipmentListService> _logger;
 
@@ -88,7 +84,7 @@ public class EquipmentListService : IEquipmentListService
             return ServiceResult<EquipmentListDto>.Failure("You already have an equipment list with this name");
 
         var listCount = await _friendoutDbContext.EquipmentLists.CountAsync(l => l.UserId == userId);
-        if (listCount >= MaxListsPerUser)
+        if (listCount >= MaxEquipmentListsPerUser)
             return ServiceResult<EquipmentListDto>.Failure("You have reached the maximum number of equipment lists");
 
         try
@@ -195,7 +191,7 @@ public class EquipmentListService : IEquipmentListService
 
         var items = SanitizeItems(rawItems);
 
-        if (items.Count > MaxItemsPerList)
+        if (items.Count > MaxEquipmentListItems)
             return "Too many items in the list";
 
         if (items.Any(item => item.Length > MaxNameLength))

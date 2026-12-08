@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using Friendout.Domain.Constants;
 using friendout_backend.RequestModels.SubActivity;
 
 namespace friendout_backend.RequestModels.Activity
@@ -20,7 +21,7 @@ public class CreateActivityRequest : IValidatableObject
         /// <summary>
         /// Title of the activity.
         /// </summary>
-        [Required, MaxLength(191)]
+        [Required, MaxLength(ValidationLimits.MaxNameLength)]
         public string Title { get; set; } = null!;
 
         /// <summary>
@@ -43,7 +44,7 @@ public class CreateActivityRequest : IValidatableObject
         /// <summary>
         /// Time of the activity (stored as a string).
         /// </summary>
-        [Required, MaxLength(191)]
+        [Required, MaxLength(ValidationLimits.MaxNameLength)]
         public string Time { get; set; } = null!;
 
         #region Localisation
@@ -51,25 +52,25 @@ public class CreateActivityRequest : IValidatableObject
         /// <summary>
         /// Physical address of the activity (optional).
         /// </summary>
-        [MaxLength(500)]
+        [MaxLength(ValidationLimits.MaxLocalisationLength)]
         public string? Address { get; set; }
 
         /// <summary>
         /// Map link for the activity localisation (optional).
         /// </summary>
-        [MaxLength(500)]
+        [MaxLength(ValidationLimits.MaxLocalisationLength)]
         public string? MapLink { get; set; }
 
         /// <summary>
         /// Virtual URL for online activities (optional).
         /// </summary>
-        [MaxLength(500)]
+        [MaxLength(ValidationLimits.MaxLocalisationLength)]
         public string? VirtualUrl { get; set; }
 
         /// <summary>
         /// Optional room/channel name shown instead of the raw virtual URL (e.g. "#Activity"). Virtual only.
         /// </summary>
-        [MaxLength(100)]
+        [MaxLength(ValidationLimits.MaxChannelNameLength)]
         public string? VirtualChannelName { get; set; }
 
         #endregion
@@ -82,7 +83,7 @@ public class CreateActivityRequest : IValidatableObject
         /// <summary>
         /// Optional cap on the number of participants (at least 1). Null means unlimited.
         /// </summary>
-        [Range(1, 10000)]
+        [Range(1, ValidationLimits.MaxParticipantsPerActivity)]
         public int? MaxParticipants { get; set; }
 
         /// <summary>
@@ -163,11 +164,11 @@ public class CreateActivityRequest : IValidatableObject
 
             if (RequiredEquipmentNames is not null)
             {
-                var hasInvalidName = RequiredEquipmentNames.Any(name => !string.IsNullOrWhiteSpace(name) && name.Trim().Length > 191);
+                var hasInvalidName = RequiredEquipmentNames.Any(name => !string.IsNullOrWhiteSpace(name) && name.Trim().Length > ValidationLimits.MaxNameLength);
                 if (hasInvalidName)
                 {
                     yield return new ValidationResult(
-                        "Equipment names must not exceed 191 characters.",
+                        $"Equipment names must not exceed {ValidationLimits.MaxNameLength} characters.",
                         new[] { nameof(RequiredEquipmentNames) });
                 }
             }
@@ -194,11 +195,11 @@ public class CreateActivityRequest : IValidatableObject
                 }
 
                 var hasInvalidParsedName = parsed is not null &&
-                                           parsed.Any(name => !string.IsNullOrWhiteSpace(name) && name.Trim().Length > 191);
+                                           parsed.Any(name => !string.IsNullOrWhiteSpace(name) && name.Trim().Length > ValidationLimits.MaxNameLength);
                 if (hasInvalidParsedName)
                 {
                     yield return new ValidationResult(
-                        "Equipment names must not exceed 191 characters.",
+                        $"Equipment names must not exceed {ValidationLimits.MaxNameLength} characters.",
                         new[] { nameof(RequiredEquipmentNamesJson) });
                 }
             }
@@ -227,10 +228,10 @@ public class CreateActivityRequest : IValidatableObject
                 {
                     foreach (var subActivity in parsedSubActivities)
                     {
-                        if (string.IsNullOrWhiteSpace(subActivity.Name) || subActivity.Name.Trim().Length > 191)
+                        if (string.IsNullOrWhiteSpace(subActivity.Name) || subActivity.Name.Trim().Length > ValidationLimits.MaxNameLength)
                         {
                             yield return new ValidationResult(
-                                "Each sub-activity must have a name between 1 and 191 characters.",
+                                $"Each sub-activity must have a name between 1 and {ValidationLimits.MaxNameLength} characters.",
                                 new[] { nameof(SubActivitiesJson) });
                             break;
                         }
@@ -277,10 +278,10 @@ public class CreateActivityRequest : IValidatableObject
                             subActivity.VirtualUrl?.Trim()
                         };
 
-                        if (localisationFields.Any(value => !string.IsNullOrWhiteSpace(value) && value!.Length > 500))
+                        if (localisationFields.Any(value => !string.IsNullOrWhiteSpace(value) && value!.Length > ValidationLimits.MaxLocalisationLength))
                         {
                             yield return new ValidationResult(
-                                "Sub-activity localisation fields must not exceed 500 characters.",
+                                $"Sub-activity localisation fields must not exceed {ValidationLimits.MaxLocalisationLength} characters.",
                                 new[] { nameof(SubActivitiesJson) });
                             break;
                         }
