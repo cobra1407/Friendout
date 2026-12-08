@@ -1,54 +1,54 @@
 namespace Friendout.Infrastructure.Enums;
 
 /// <summary>
-/// Représente les différentes catégories fonctionnelles de fichiers.
-/// 
-/// Cette énumération permet de définir le contexte métier d’un fichier
-/// sans exposer les détails techniques de stockage (chemins, dossiers, etc.).
-/// 
-/// Chaque catégorie peut correspondre à des règles spécifiques :
-/// - type de fichier autorisé
-/// - taille maximale
-/// - niveau de sécurité
-/// - emplacement de stockage
+/// Represents the functional categories of files.
+///
+/// This enum defines the business context of a file
+/// without exposing technical storage details (paths, folders, etc.).
+///
+/// Each category can map to specific rules:
+/// - allowed file types
+/// - maximum size
+/// - security level
+/// - storage location
 /// </summary>
 public enum FileCategory
 {
     /// <summary>
-    /// Image utilisée comme avatar pour un utilisateur.
-    /// 
-    /// Contraintes typiques :
-    /// - Formats image uniquement (JPEG, PNG, etc.)
-    /// - Taille limitée
-    /// - Accès public ou semi-public
+    /// Image used as a user's avatar.
+    ///
+    /// Typical constraints:
+    /// - Image formats only (JPEG, PNG, etc.)
+    /// - Limited size
+    /// - Public or semi-public access
     /// </summary>
     UserAvatar,
 
     /// <summary>
-    /// Image associée à une activité (illustration, photo, bannière, etc.).
-    /// 
-    /// Contraintes typiques :
-    /// - Formats image
-    /// - Taille modérée
-    /// - Accès public
+    /// Image attached to an activity (illustration, photo, banner, etc.).
+    ///
+    /// Typical constraints:
+    /// - Image formats
+    /// - Moderate size
+    /// - Public access
     /// </summary>
     ActivityImage,
 
     /// <summary>
-    /// Fichier joint à une activité (document, image, archive, etc.).
-    /// 
-    /// Contraintes typiques :
-    /// - Plusieurs types de fichiers autorisés
-    /// - Accès restreint aux utilisateurs autorisés
+    /// File attached to an activity (document, image, archive, etc.).
+    ///
+    /// Typical constraints:
+    /// - Several file types allowed
+    /// - Access restricted to authorized users
     /// </summary>
     ActivityAttachment,
 
     /// <summary>
-    /// Document générique (PDF, DOCX, etc.) stocké par l’application.
-    /// 
-    /// Contraintes typiques :
-    /// - Accès restreint
-    /// - Conservation longue durée
+    /// Generic document (PDF, DOCX, etc.) stored by the application.
+    ///
+    /// Typical constraints:
+    /// - Restricted access
+    /// - Long-term retention
     /// </summary>
     Document
 }

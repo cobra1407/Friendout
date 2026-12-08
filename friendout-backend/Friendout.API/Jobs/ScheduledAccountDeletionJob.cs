@@ -17,12 +17,24 @@ public class ScheduledAccountDeletionJob : IJob
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<ScheduledAccountDeletionJob> _logger;
 
+    /// <summary>
+    /// Creates the job.
+    /// </summary>
+    /// <param name="scopeFactory">Creates a scope for the list of due accounts and one per deleted account.</param>
+    /// <param name="logger">Logger of the job.</param>
     public ScheduledAccountDeletionJob(IServiceScopeFactory scopeFactory, ILogger<ScheduledAccountDeletionJob> logger)
     {
         _scopeFactory = scopeFactory;
         _logger = logger;
     }
 
+    /// <summary>
+    /// Deletes, one at a time, the accounts whose scheduled deletion date has passed. Unexpected
+    /// errors are logged and not rethrown; an account that could not be deleted stays pending
+    /// and is retried on the next run.
+    /// </summary>
+    /// <param name="context">Quartz execution context.</param>
+    /// <param name="cancellationToken">Cancels the run, for example when the application stops.</param>
     public async ValueTask Execute(IJobExecutionContext context, CancellationToken cancellationToken = default)
     {
         try

@@ -16,6 +16,10 @@ public class NotificationController : ControllerBase
 {
     private readonly IInAppNotificationService _notificationService;
 
+    /// <summary>
+    /// Creates the controller.
+    /// </summary>
+    /// <param name="notificationService">Reads and updates the in-app notifications of a user.</param>
     public NotificationController(IInAppNotificationService notificationService)
     {
         _notificationService = notificationService;

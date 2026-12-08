@@ -6,40 +6,40 @@ using Friendout.Infrastructure.Services;
 namespace Friendout.Infrastructure.Interfaces;
 
 /// <summary>
-/// Interface pour le service de gestion de l'équipement
+/// Interface of the service that manages the equipment of users.
 /// </summary>
 public interface IEquipmentService
 {
     /// <summary>
-    /// Récupère l'équipement de l'utilisateur pour une activité donnée
+    /// Gets the equipment a user owns for a given activity.
     /// </summary>
-    /// <param name="activityId">ID de l'activité</param>
-    /// <param name="userId">ID de l'utilisateur</param>
-    /// <returns>Liste des équipements avec leur statut de possession par l'utilisateur</returns>
+    /// <param name="activityId">ID of the activity</param>
+    /// <param name="userId">ID of the user</param>
+    /// <returns>The list of equipment with the quantity owned by the user</returns>
     Task<ServiceResult<List<UserEquipmentDto>>> GetUserEquipmentForActivityAsync(string activityId, string userId);
 
     /// <summary>
-    /// Définit la quantité d’un équipement possédée par un utilisateur.
-    /// Si la quantité est supérieure à 0, l’équipement est ajouté ou mis à jour.
-    /// Si la quantité est égale ou inférieure à 0, l’équipement est supprimé.
+    /// Sets the quantity of an equipment item owned by a user.
+    /// When the quantity is greater than 0, the equipment is added or updated.
+    /// When the quantity is 0 or less, the equipment is removed.
     /// </summary>
-    /// <param name="activityId">Identifiant de l'activité</param>
-    /// <param name="equipmentId">Identifiant de l’équipement</param>
-    /// <param name="userId">Identifiant de l’utilisateur</param>
+    /// <param name="activityId">Identifier of the activity</param>
+    /// <param name="equipmentId">Identifier of the equipment</param>
+    /// <param name="userId">Identifier of the user</param>
     /// <param name="quantity">
-    /// Quantité possédée par l’utilisateur.
-    /// Une valeur &lt;= 0 entraîne la suppression de l’équipement.
+    /// Quantity owned by the user.
+    /// A value &lt;= 0 removes the equipment.
     /// </param>
     /// <returns>
-    /// <see cref="ServiceResult{T}"/> indiquant si l’opération a réussi.
+    /// A <see cref="ServiceResult{T}"/> indicating whether the operation succeeded.
     /// </returns>
     Task<ServiceResult<List<UserEquipmentDto>>> SetUserEquipmentAsync(string activityId, string equipmentId, string userId, int quantity);
     
     /// <summary>
-    /// Vérifie si l'utilisateur possède un équipement spécifique
+    /// Checks whether the user owns a specific equipment item.
     /// </summary>
-    /// <param name="equipmentId">ID de l'équipement</param>
-    /// <param name="userId">ID de l'utilisateur</param>
-    /// <returns>True si l'utilisateur possède l'équipement, false sinon</returns>
+    /// <param name="equipmentId">ID of the equipment</param>
+    /// <param name="userId">ID of the user</param>
+    /// <returns>True when the user owns the equipment, false otherwise</returns>
     Task<ServiceResult<bool>> UserHasEquipmentAsync(string equipmentId, string userId);
 }

@@ -19,12 +19,23 @@ public class OrphanedActivityCleanupJob : IJob
     private readonly ILogger<OrphanedActivityCleanupJob> _logger;
     private const int GracePeriodDays = 30;
 
+    /// <summary>
+    /// Creates the job.
+    /// </summary>
+    /// <param name="scopeFactory">Creates the scope that gives the job its own database context.</param>
+    /// <param name="logger">Logger of the job.</param>
     public OrphanedActivityCleanupJob(IServiceScopeFactory scopeFactory, ILogger<OrphanedActivityCleanupJob> logger)
     {
         _scopeFactory = scopeFactory;
         _logger = logger;
     }
 
+    /// <summary>
+    /// Removes the orphaned activities that started more than 30 days ago. Unexpected errors
+    /// are logged and not rethrown.
+    /// </summary>
+    /// <param name="context">Quartz execution context.</param>
+    /// <param name="cancellationToken">Cancels the run, for example when the application stops.</param>
     public async ValueTask Execute(IJobExecutionContext context, CancellationToken cancellationToken = default)
     {
         try

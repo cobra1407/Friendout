@@ -15,6 +15,10 @@ public class CommentController : ControllerBase
 {
     private readonly ICommentService _commentService;
 
+    /// <summary>
+    /// Creates the controller.
+    /// </summary>
+    /// <param name="commentService">Handles the creation, edition and deletion of comments.</param>
     public CommentController(ICommentService commentService)
     {
         _commentService = commentService;

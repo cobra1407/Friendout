@@ -17,8 +17,29 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace friendout_backend.Extensions;
 
+/// <summary>
+/// Authentication setup of the API: JWT bearer tokens, the temporary cookie used during the
+/// OAuth sign-in, the Google and Discord providers, and the MCP access tokens.
+/// </summary>
 public static class AuthenticationExtensions
 {
+    /// <summary>
+    /// Registers the authentication schemes of the application.
+    /// <list type="bullet">
+    /// <item><description>JWT bearer (default scheme): the token is read from the Authorization
+    /// header or the <c>auth_token</c> cookie, and is rejected when it has been blacklisted by a
+    /// logout or when its user no longer exists.</description></item>
+    /// <item><description>A short-lived cookie that holds the OAuth session while the sign-in
+    /// completes.</description></item>
+    /// <item><description>Google and Discord sign-in. When an access restriction is enabled, the
+    /// email (Google) or the guild (Discord) must be on the allow list.</description></item>
+    /// <item><description>MCP access tokens, used by the MCP server.</description></item>
+    /// </list>
+    /// The JWT key is read from the <c>Jwt:Key</c> configuration entry, which is required.
+    /// </summary>
+    /// <param name="services">The service collection to register the schemes in.</param>
+    /// <param name="configuration">Application configuration (JWT, Google and Discord settings).</param>
+    /// <returns>The same service collection, to chain calls.</returns>
     public static IServiceCollection AddAppAuthentication(
         this IServiceCollection services,
         IConfiguration configuration)

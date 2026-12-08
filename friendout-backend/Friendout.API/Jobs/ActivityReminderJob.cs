@@ -36,6 +36,12 @@ public class ActivityReminderJob : IJob
 
     private static readonly TimeSpan ReminderLeadTime = TimeSpan.FromHours(24);
 
+    /// <summary>
+    /// Creates the job.
+    /// </summary>
+    /// <param name="scopeFactory">Creates the scope that gives the job its own services and database context.</param>
+    /// <param name="logger">Logger of the job.</param>
+    /// <param name="appOptions">Application options; the public URL is used to build absolute links.</param>
     public ActivityReminderJob(IServiceScopeFactory scopeFactory, ILogger<ActivityReminderJob> logger, IOptions<AppOptions> appOptions)
     {
         _scopeFactory = scopeFactory;
@@ -55,6 +61,12 @@ public class ActivityReminderJob : IJob
         return $"{_appUrl}{relativeOrAbsolute}";
     }
 
+    /// <summary>
+    /// Sends a reminder to the participants of the activities starting within the next 24 hours
+    /// whose reminder has not been sent yet. See the class description for the selection window.
+    /// </summary>
+    /// <param name="context">Quartz execution context.</param>
+    /// <param name="cancellationToken">Cancels the run, for example when the application stops.</param>
     public async ValueTask Execute(IJobExecutionContext context, CancellationToken cancellationToken = default)
     {
         try

@@ -6,8 +6,8 @@ using Friendout.Domain.Models;
 namespace Friendout.Domain.DTOs.Activity
 {
     /// <summary>
-    /// DTO utilisé pour créer une nouvelle activité.
-    /// Indépendant de la couche web.
+    /// DTO used to create a new activity.
+    /// Independent of the web layer.
     /// </summary>
     public class CreateActivityDto : IActivityInput
     {

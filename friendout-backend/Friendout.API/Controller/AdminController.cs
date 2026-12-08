@@ -17,6 +17,11 @@ public class AdminController : ControllerBase
     private readonly IAdminService _adminService;
     private readonly ISettingsService _settingsService;
 
+    /// <summary>
+    /// Creates the controller.
+    /// </summary>
+    /// <param name="adminService">Administration operations (logs, allow lists, access requests, users).</param>
+    /// <param name="settingsService">Application settings, used for the access restriction toggles.</param>
     public AdminController(IAdminService adminService, ISettingsService settingsService)
     {
         _adminService = adminService;
@@ -39,6 +44,7 @@ public class AdminController : ControllerBase
     // Access Mode
     // -------------------------
 
+    /// <summary>Returns the current access mode of the application.</summary>
     [HttpGet("admin/access-mode")]
     public async Task<IActionResult> GetAccessMode()
         => Ok(await _adminService.GetAccessModeAsync());
@@ -65,11 +71,19 @@ public class AdminController : ControllerBase
     // Logs
     // -------------------------
 
+    /// <summary>
+    /// Returns application logs, optionally filtered by level, with paging.
+    /// <paramref name="limit"/> is clamped between 1 and 1000.
+    /// </summary>
+    /// <param name="level">Log level to keep. All levels when omitted.</param>
+    /// <param name="limit">Maximum number of logs to return.</param>
+    /// <param name="skip">Number of logs to skip.</param>
     [HttpGet("admin/logs")]
     public async Task<IActionResult> GetLogs([FromQuery] string? level = null, [FromQuery] int limit = 50,
         [FromQuery] int skip = 0)
         => Ok(await _adminService.GetLogsAsync(level, Math.Clamp(limit, 1, 1000), skip));
 
+    /// <summary>Deletes all the application logs.</summary>
     [HttpDelete("admin/logs")]
     public async Task<IActionResult> ClearLogs()
     {
@@ -77,6 +91,7 @@ public class AdminController : ControllerBase
         return NoContent();
     }
 
+    /// <summary>Downloads up to 10,000 application logs as a CSV file.</summary>
     [HttpGet("admin/logs/export")]
     public async Task<IActionResult> ExportLogs()
     {
@@ -103,10 +118,12 @@ public class AdminController : ControllerBase
     // Guilds
     // -------------------------
 
+    /// <summary>Lists the Discord guilds whose members are allowed to sign in.</summary>
     [HttpGet("admin/allowed-guilds")]
     public async Task<IActionResult> GetAllowedGuilds()
         => Ok(await _adminService.GetAllowedGuildsAsync());
 
+    /// <summary>Adds a Discord guild to the allowed list. Returns 409 when it is already there.</summary>
     [HttpPost("admin/allowed-guilds")]
     public async Task<IActionResult> AddAllowedGuild([FromBody] AddGuildDto dto)
     {
@@ -115,6 +132,7 @@ public class AdminController : ControllerBase
         return Created(string.Empty, result.Data);
     }
 
+    /// <summary>Removes a Discord guild from the allowed list. Returns 404 when it does not exist.</summary>
     [HttpDelete("admin/allowed-guilds/{id:int}")]
     public async Task<IActionResult> DeleteAllowedGuild(int id)
     {
@@ -127,10 +145,12 @@ public class AdminController : ControllerBase
     // Emails
     // -------------------------
 
+    /// <summary>Lists the email addresses that are allowed to sign in.</summary>
     [HttpGet("admin/allowed-emails")]
     public async Task<IActionResult> GetAllowedEmails()
         => Ok(await _adminService.GetAllowedEmailsAsync());
 
+    /// <summary>Adds an email address to the allowed list. Returns 409 when it is already there.</summary>
     [HttpPost("admin/allowed-emails")]
     public async Task<IActionResult> AddAllowedEmail([FromBody] AddEmailDto dto)
     {
@@ -139,6 +159,7 @@ public class AdminController : ControllerBase
         return Created(string.Empty, result.Data);
     }
 
+    /// <summary>Removes an email address from the allowed list. Returns 404 when it does not exist.</summary>
     [HttpDelete("admin/allowed-emails/{id:int}")]
     public async Task<IActionResult> DeleteAllowedEmail(int id)
     {
@@ -151,10 +172,16 @@ public class AdminController : ControllerBase
     // Access Requests
     // -------------------------
 
+    /// <summary>Lists the access requests, optionally filtered by status.</summary>
+    /// <param name="status">Status to keep. All requests when omitted.</param>
     [HttpGet("admin/access-requests")]
     public async Task<IActionResult> GetAccessRequests([FromQuery] string? status = null)
         => Ok(await _adminService.GetAccessRequestsAsync(status));
 
+    /// <summary>
+    /// Resolves an access request with the decision given in the body. Returns 404 when the
+    /// request does not exist and 400 when it was already resolved.
+    /// </summary>
     [HttpPut("admin/access-requests/{id:int}")]
     public async Task<IActionResult> ResolveAccessRequest(int id, [FromBody] ResolveAccessRequestDto dto)
     {
@@ -167,10 +194,19 @@ public class AdminController : ControllerBase
     // Users
     // -------------------------
 
+    /// <summary>
+    /// Lists the users with paging. <paramref name="take"/> is clamped between 1 and 100.
+    /// </summary>
+    /// <param name="skip">Number of users to skip.</param>
+    /// <param name="take">Maximum number of users to return.</param>
     [HttpGet("admin/users")]
     public async Task<IActionResult> GetUsers([FromQuery] int skip = 0, [FromQuery] int take = 30)
         => Ok(await _adminService.GetUsersAsync(skip, Math.Clamp(take, 1, 100)));
 
+    /// <summary>
+    /// Changes the role of a user. Refused (400) when it would leave the application without
+    /// an administrator.
+    /// </summary>
     [HttpPut("admin/users/{id}/role")]
     public async Task<IActionResult> UpdateUserRole(string id, [FromBody] UpdateUserRoleDto dto)
     {
@@ -179,6 +215,10 @@ public class AdminController : ControllerBase
         return Ok(result.Data);
     }
 
+    /// <summary>
+    /// Deletes a user account. Refused (400) when the administrator targets their own account
+    /// or when it is the last administrator.
+    /// </summary>
     [HttpDelete("admin/users/{id}")]
     public async Task<IActionResult> DeleteUser(string id)
     {

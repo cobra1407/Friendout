@@ -12,7 +12,7 @@ using Microsoft.Extensions.Logging;
 namespace Friendout.Infrastructure.Services;
 
 /// <summary>
-/// Service pour la gestion de l'équipement des utilisateurs
+/// Service that manages the equipment of users.
 /// </summary>
 public class EquipmentService : IEquipmentService
 {
@@ -47,7 +47,7 @@ public class EquipmentService : IEquipmentService
     {
         try
         {
-            // Vérifier que l'activité existe
+            // Check that the activity exists
             var activityExists = await _friendoutDbContext.Activities
                 .AnyAsync(a => a.Id == activityId);
 
@@ -56,20 +56,20 @@ public class EquipmentService : IEquipmentService
                 return ServiceResult<List<UserEquipmentDto>>.Failure("Activity not found");
             }
 
-            // Récupérer uniquement les équipements que l'utilisateur possède pour cette activité
+            // Only get the equipment the user owns for this activity
             var userEquipments = await _friendoutDbContext.UserEquipment
                 .Where(ue => ue.UserId == userId && ue.ActivityId == activityId)
-                .Include(ue => ue.Equipment) // inclure les détails de l'équipement
+                .Include(ue => ue.Equipment) // include the equipment details
                 .ToListAsync();
 
-            // Mapper vers le DTO
+            // Map to the DTO
             var result = userEquipments.Select(ue => new UserEquipmentDto
             {
                 EquipmentId = ue.EquipmentId,
                 Name = ue.Equipment.Name,
                 Description = ue.Equipment.Description,
                 Quantity = ue.Quantity,
-                RequiredQuantity = 0 // optionnel : si tu veux afficher combien est requis, il faut joindre ActivityEquipment
+                RequiredQuantity = 0 // optional: showing how many are required would need a join on ActivityEquipment
             }).ToList();
 
             return ServiceResult<List<UserEquipmentDto>>.Success(result);
@@ -116,7 +116,7 @@ public class EquipmentService : IEquipmentService
             
             if (existingUserEquipment == null)
             {
-                // Rien à supprimer
+                // Nothing to remove
                 if (quantity <= 0)
                     return await GetUserEquipmentsAsync(userId, activityId);
 

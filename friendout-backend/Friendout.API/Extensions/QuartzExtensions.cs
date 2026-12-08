@@ -3,8 +3,16 @@ using Quartz;
 
 namespace friendout_backend.Extensions;
 
+/// <summary>
+/// Registration of the background jobs run by Quartz.
+/// </summary>
 public static class QuartzExtensions
 {
+    /// <summary>
+    /// Registers Quartz and the three scheduled jobs: the activity reminders (every hour on the
+    /// hour), the cleanup of orphaned activities (daily at 3:30 AM) and the scheduled account
+    /// deletions (every hour at quarter past). On shutdown, running jobs are allowed to finish.
+    /// </summary>
     public static IServiceCollection AddAppQuartz(this IServiceCollection services)
     {
         services

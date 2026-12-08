@@ -18,6 +18,10 @@ public class AccountDeletionController : ControllerBase
 {
     private readonly IAccountDeletionService _accountDeletionService;
 
+    /// <summary>
+    /// Creates the controller.
+    /// </summary>
+    /// <param name="accountDeletionService">Handles the deletion requests and their confirmation or cancellation.</param>
     public AccountDeletionController(IAccountDeletionService accountDeletionService)
     {
         _accountDeletionService = accountDeletionService;

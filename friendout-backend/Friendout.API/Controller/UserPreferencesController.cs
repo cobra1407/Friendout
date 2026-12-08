@@ -16,6 +16,10 @@ public class UserPreferencesController : ControllerBase
 {
     private readonly IUserPreferencesService _preferencesService;
 
+    /// <summary>
+    /// Creates the controller.
+    /// </summary>
+    /// <param name="preferencesService">Reads and saves the preferences of a user.</param>
     public UserPreferencesController(IUserPreferencesService preferencesService)
     {
         _preferencesService = preferencesService;

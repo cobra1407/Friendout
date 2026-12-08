@@ -3,8 +3,16 @@ using Microsoft.OpenApi;
 
 namespace friendout_backend.Extensions;
 
+/// <summary>
+/// Swagger / OpenAPI documentation of the API.
+/// </summary>
 public static class SwaggerExtensions
 {
+    /// <summary>
+    /// Registers Swagger with a JWT Bearer security scheme. The XML documentation comments of
+    /// the assembly are included when the generated file is present, so the summaries written
+    /// on controllers and models appear in the Swagger UI.
+    /// </summary>
     public static IServiceCollection AddAppSwagger(this IServiceCollection services)
     {
         services.AddEndpointsApiExplorer();
@@ -37,6 +45,9 @@ public static class SwaggerExtensions
         return services;
     }
 
+    /// <summary>
+    /// Enables the Swagger JSON endpoint and the Swagger UI.
+    /// </summary>
     public static IApplicationBuilder UseAppSwagger(this IApplicationBuilder app)
     {
         app.UseSwagger();

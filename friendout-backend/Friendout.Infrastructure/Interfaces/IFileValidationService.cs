@@ -4,21 +4,21 @@ using Friendout.Infrastructure.Enums;
 namespace Friendout.Infrastructure.Interfaces;
 
 /// <summary>
-/// Service de validation des fichiers uploadés pour la sécurité.
+/// Service that validates uploaded files for security.
 /// </summary>
 public interface IFileValidationService
 {
     /// <summary>
-    /// Valide un fichier selon sa catégorie.
+    /// Validates a file according to its category.
     /// </summary>
-    /// <param name="file">Le fichier à valider</param>
-    /// <param name="category">La catégorie du fichier</param>
-    /// <returns>Résultat de la validation avec message d'erreur si invalide</returns>
+    /// <param name="file">The file to validate</param>
+    /// <param name="category">The category of the file</param>
+    /// <returns>The validation result, with an error message when the file is invalid</returns>
     ValidationResult ValidateFile(FileUpload file, FileCategory category);
 }
 
 /// <summary>
-/// Résultat d'une validation de fichier.
+/// Result of a file validation.
 /// </summary>
 public class ValidationResult
 {

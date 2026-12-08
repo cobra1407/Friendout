@@ -15,6 +15,10 @@ public class AccessRequestController : ControllerBase
     
     private readonly IAdminService _adminService;
 
+    /// <summary>
+    /// Creates the controller.
+    /// </summary>
+    /// <param name="adminService">Records the submitted access requests.</param>
     public AccessRequestController(IAdminService adminService)
     {
         _adminService = adminService;

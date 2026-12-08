@@ -23,6 +23,12 @@ public class UserProfileController : ControllerBase
     private readonly IAccountDeletionService _accountDeletionService;
     private readonly ITokenBlacklistService _blacklist;
 
+    /// <summary>
+    /// Creates the controller.
+    /// </summary>
+    /// <param name="userService">Reads and updates the profile of a user.</param>
+    /// <param name="accountDeletionService">Handles the deletion of the user's own account.</param>
+    /// <param name="blacklist">Invalidates the access token of a user who deletes their account.</param>
     public UserProfileController(
         IUserService userService,
         IAccountDeletionService accountDeletionService,
