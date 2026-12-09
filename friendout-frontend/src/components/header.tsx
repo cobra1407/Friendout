@@ -45,7 +45,7 @@ export const Header = ({ onCreateActivity, onLogout, isPublicPage = false }: Hea
     };
 
     return (
-        <header className="bg-background/95 shadow-sm border-b h-[90px] sticky top-0 z-50">
+        <header className="bg-background/95 backdrop-blur-lg shadow-sm border-b h-[90px] sticky top-0 z-50">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full">
                 <div className="flex items-center justify-between h-full gap-4">
 
