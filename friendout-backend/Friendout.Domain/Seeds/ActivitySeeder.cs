@@ -5,6 +5,9 @@ using Friendout.Domain.Enums;
 
 namespace Friendout.Domain.Seeds;
 
+/// <summary>
+/// Fills the database with fake activities (with sub-activities, equipment and participants), for development.
+/// </summary>
 public static class ActivitySeeder
 {
     /// <summary>

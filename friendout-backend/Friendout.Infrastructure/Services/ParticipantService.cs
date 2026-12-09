@@ -14,12 +14,22 @@ using MySqlConnector;
 
 namespace Friendout.Infrastructure.Services;
 
+/// <summary>
+/// Default implementation of <see cref="IParticipantService"/>, backed by the database.
+/// Notifies connected clients through the activities hub when participation changes.
+/// </summary>
 public class ParticipantService : IParticipantService
 {
     private readonly FriendoutDbContext _friendoutDbContext;
     private readonly ILogger<ParticipantService> _logger;
     private readonly IActivitiesHubNotifier _hubNotifier;
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ParticipantService"/> class.
+    /// </summary>
+    /// <param name="friendoutDbContext">The database context.</param>
+    /// <param name="logger">The logger.</param>
+    /// <param name="hubNotifier">Pushes real-time updates to connected clients.</param>
     public ParticipantService(FriendoutDbContext friendoutDbContext, ILogger<ParticipantService> logger, IActivitiesHubNotifier hubNotifier)
     {
         _friendoutDbContext = friendoutDbContext;
@@ -27,6 +37,7 @@ public class ParticipantService : IParticipantService
         _hubNotifier = hubNotifier;
     }
 
+    /// <inheritdoc />
     public async Task<ServiceResult<UserActivityParticipantsDto>> GetActivityParticipantsAsync(string activityId)
     {
         if (string.IsNullOrWhiteSpace(activityId))
@@ -78,7 +89,8 @@ public class ParticipantService : IParticipantService
     }
 
 
-   public async Task<ServiceResult<UserActivityParticipationDto>> SaveParticipationAsync(
+    /// <inheritdoc />
+    public async Task<ServiceResult<UserActivityParticipationDto>> SaveParticipationAsync(
     UpdateParticipationCommand command,
     string userId)
     {

@@ -18,14 +18,28 @@ public class PublicActivityDto
     /// </summary>
     public string ActivityId { get; set; } = null!;
 
+    /// <summary>The activity title.</summary>
     public string Title { get; set; } = null!;
+
+    /// <summary>The activity description.</summary>
     public string Description { get; set; } = null!;
+
+    /// <summary>When the activity starts.</summary>
     public DateTime StartAt { get; set; }
+
+    /// <summary>When the activity ends, if an end was set.</summary>
     public DateTime? EndAt { get; set; }
+
+    /// <summary>The estimated price per person, if any.</summary>
     public double? EstimatedPrice { get; set; }
+
+    /// <summary>The participant limit, if any.</summary>
     public int? MaxParticipants { get; set; }
 
+    /// <summary>The cover image, if any.</summary>
     public ImageDto? Image { get; set; }
+
+    /// <summary>Where the activity takes place, if specified.</summary>
     public LocalisationDto? Localisation { get; set; }
 
     /// <summary>
@@ -34,25 +48,51 @@ public class PublicActivityDto
     /// </summary>
     public string? CreatedBy { get; set; }
 
+    /// <summary>How many people answered each way (counts only, no identities).</summary>
     public PublicParticipantsCountDto ParticipantsCount { get; set; } = new();
 
+    /// <summary>The sub-activities of the activity.</summary>
     public List<PublicSubActivityDto> SubActivities { get; set; } = [];
+
+    /// <summary>The names of the equipment participants must bring.</summary>
     public List<string> RequiredEquipmentNames { get; set; } = [];
 }
 
+/// <summary>
+/// Number of participants per answer, shown on the public page instead of a list of names.
+/// </summary>
 public class PublicParticipantsCountDto
 {
+    /// <summary>People who confirmed their participation.</summary>
     public int Participating { get; set; }
+
+    /// <summary>People who answered "maybe".</summary>
     public int Maybe { get; set; }
+
+    /// <summary>People who declined.</summary>
     public int NotParticipating { get; set; }
 }
 
+/// <summary>
+/// A sub-activity as shown on the public page of an activity.
+/// </summary>
 public class PublicSubActivityDto
 {
+    /// <summary>The sub-activity name.</summary>
     public string Name { get; set; } = null!;
+
+    /// <summary>When the sub-activity starts.</summary>
     public DateTime StartTime { get; set; }
+
+    /// <summary>When the sub-activity ends.</summary>
     public DateTime EndTime { get; set; }
+
+    /// <summary>The sub-activity description, if any.</summary>
     public string? Description { get; set; }
+
+    /// <summary>The price per person, if any.</summary>
     public double? Price { get; set; }
+
+    /// <summary>Where the sub-activity takes place, if different from the main activity.</summary>
     public LocalisationDto? Localisation { get; set; }
 }

@@ -11,12 +11,21 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Friendout.Infrastructure.Services;
 
+/// <summary>
+/// Default implementation of <see cref="ISettingsService"/>: settings are key/value rows in the database.
+/// </summary>
 public class SettingsService : ISettingsService
 {
     private readonly FriendoutDbContext _db;
     private readonly IAppLogService _appLog;
     private readonly IHttpContextAccessor _httpContextAccessor;
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="SettingsService"/> class.
+    /// </summary>
+    /// <param name="db">The database context.</param>
+    /// <param name="appLog">The application log.</param>
+    /// <param name="httpContextAccessor">Gives access to the current request, to identify the acting admin.</param>
     public SettingsService(FriendoutDbContext db, IAppLogService appLog, IHttpContextAccessor httpContextAccessor)
     {
         _db = db;
@@ -38,6 +47,7 @@ public class SettingsService : ISettingsService
         return (actorId, actor?.Name ?? actorId);
     }
 
+    /// <inheritdoc />
     public async Task<AccessSettingsDto> GetAccessSettingsAsync()
     {
         var settings = await _db.AppSettings
@@ -53,6 +63,7 @@ public class SettingsService : ISettingsService
         return new AccessSettingsDto(discordRestricted, googleRestricted);
     }
 
+    /// <inheritdoc />
     public async Task<ServiceResult<AccessSettingsDto>> UpdateAccessSettingsAsync(UpdateAccessSettingsDto dto)
     {
         try

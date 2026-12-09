@@ -4,6 +4,10 @@ using Friendout.Domain.Models;
 
 namespace Friendout.Domain.Context
 {
+    /// <summary>
+    /// The Entity Framework Core database context of Friendout: one <see cref="DbSet{TEntity}"/> per table.
+    /// </summary>
+    /// <param name="options">The options used to configure the context (provider, connection string...).</param>
     public class FriendoutDbContext(DbContextOptions<FriendoutDbContext> options) : DbContext(options)
     {
         // DbSets

@@ -10,6 +10,9 @@ using Microsoft.AspNetCore.SignalR;
 
 namespace Friendout.Infrastructure;
 
+/// <summary>
+/// Registers the infrastructure layer (options, services, background helpers) in the dependency injection container.
+/// </summary>
 public static class DependencyInjection
 {
     /// <summary>

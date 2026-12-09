@@ -133,4 +133,9 @@ public class EquipmentTools(IEquipmentListService equipmentListService, McpWrite
         => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }
 
+/// <summary>An equipment list as returned to the AI client.</summary>
+/// <param name="Id">The list identifier.</param>
+/// <param name="Name">The list name.</param>
+/// <param name="Icon">The icon chosen for the list.</param>
+/// <param name="Items">The items of the list.</param>
 public record McpEquipmentList(string Id, string Name, string Icon, List<string> Items);

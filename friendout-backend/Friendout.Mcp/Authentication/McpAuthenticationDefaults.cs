@@ -1,5 +1,8 @@
 namespace Friendout.Mcp.Authentication;
 
+/// <summary>
+/// Names shared by the MCP authentication scheme, its claims and its authorization policies.
+/// </summary>
 public static class McpAuthenticationDefaults
 {
     /// <summary>Authentication scheme reading the MCP access token.</summary>
@@ -12,10 +15,17 @@ public static class McpAuthenticationDefaults
     public const string ScopeClaimType = "mcp_scope";
 
     // One policy per scope, applied to each tool.
+
+    /// <summary>Policy requiring the scope to read activities.</summary>
     public const string ReadActivitiesPolicy = "Mcp.ReadActivities";
+    /// <summary>Policy requiring the scope to create activities.</summary>
     public const string CreateActivitiesPolicy = "Mcp.CreateActivities";
+    /// <summary>Policy requiring the scope to join activities.</summary>
     public const string JoinActivitiesPolicy = "Mcp.JoinActivities";
+    /// <summary>Policy requiring the scope to update activities.</summary>
     public const string UpdateActivitiesPolicy = "Mcp.UpdateActivities";
+    /// <summary>Policy requiring the scope to read equipment lists.</summary>
     public const string ReadEquipmentListsPolicy = "Mcp.ReadEquipmentLists";
+    /// <summary>Policy requiring the scope to create or change equipment lists.</summary>
     public const string WriteEquipmentListsPolicy = "Mcp.WriteEquipmentLists";
 }

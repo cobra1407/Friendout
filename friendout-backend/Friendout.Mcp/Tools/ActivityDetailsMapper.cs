@@ -9,6 +9,9 @@ namespace Friendout.Mcp.Tools;
 /// </summary>
 public static class ActivityDetailsMapper
 {
+    /// <summary>Converts the web details of an activity to the MCP representation.</summary>
+    /// <param name="details">The activity details returned by the service.</param>
+    /// <returns>The details as the AI client receives them.</returns>
     public static McpActivityDetails ToMcp(ActivityDetailsDto details)
         => new(
             details.Id,

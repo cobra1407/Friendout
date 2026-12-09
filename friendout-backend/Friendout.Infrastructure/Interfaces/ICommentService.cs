@@ -4,6 +4,9 @@ using Friendout.Infrastructure.Services;
 
 namespace Friendout.Infrastructure.Interfaces;
 
+/// <summary>
+/// Operations on the comments posted under an activity.
+/// </summary>
 public interface ICommentService
 {
     /// <summary>
@@ -34,4 +37,3 @@ public interface ICommentService
     /// <returns>True if deleted.</returns>
     Task<ServiceResult<bool>> DeleteCommentAsync(string activityId, string commentId, string userId);
 }
-
