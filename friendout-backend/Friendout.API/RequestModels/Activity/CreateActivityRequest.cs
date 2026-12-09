@@ -112,6 +112,11 @@ public class CreateActivityRequest : IValidatableObject
         /// </summary>
         public bool RemoveImage { get; set; } = false;
 
+        /// <summary>
+        /// Returns the required equipment names. They come from <see cref="RequiredEquipmentNames"/>
+        /// when it is filled, and otherwise from <see cref="RequiredEquipmentNamesJson"/>.
+        /// Returns an empty list when nothing is provided or when the JSON is invalid.
+        /// </summary>
         public List<string> ResolveRequiredEquipmentNames()
         {
             if (RequiredEquipmentNames is { Count: > 0 })
@@ -135,6 +140,11 @@ public class CreateActivityRequest : IValidatableObject
             }
         }
 
+        /// <summary>
+        /// Parses <see cref="SubActivitiesJson"/> into sub-activity requests. Returns an empty list
+        /// when nothing is provided or when the JSON is invalid (the invalid case is reported by
+        /// <see cref="Validate"/>).
+        /// </summary>
         public List<CreateSubActivityRequest> ResolveSubActivities()
         {
             if (string.IsNullOrWhiteSpace(SubActivitiesJson))
@@ -153,6 +163,13 @@ public class CreateActivityRequest : IValidatableObject
             }
         }
 
+        /// <summary>
+        /// Checks the rules the attributes cannot express: the end must not be before the start,
+        /// and the content of the JSON fields (equipment names and sub-activities: name length,
+        /// times, price and localisation) must be valid.
+        /// </summary>
+        /// <param name="validationContext">The context of the validation (unused).</param>
+        /// <returns>One result per rule that is broken; empty when the request is valid.</returns>
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {
             if (EndAt.HasValue && EndAt.Value < StartAt)

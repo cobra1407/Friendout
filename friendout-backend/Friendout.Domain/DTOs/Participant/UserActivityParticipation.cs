@@ -1,18 +1,19 @@
-
 namespace Friendout.Domain.DTOs.Participant;
 
+/// <summary>
+/// The result of saving a user's participation: their own participations and the updated participant lists.
+/// </summary>
 public class UserActivityParticipationDto
 {
-    
-    // Main activity participation
+    /// <summary>The user's participation in the main activity.</summary>
     public UserParticipationDto? UserMainParticipation { get; set; }
 
-    // Sub activity participations
+    /// <summary>The user's participations in the sub-activities.</summary>
     public List<UserParticipationDto> UserSubActivitiesParticipations { get; set; } = [];
-    
-    // Main activity participants
+
+    /// <summary>The participants of the main activity.</summary>
     public List<ParticipantDto> MainActivityParticipants { get; set; }
-    
-    // Sub activity participants
+
+    /// <summary>The participants of the sub-activities.</summary>
     public List<ParticipantDto> SubActivitiesParticipants { get; set; }
 }

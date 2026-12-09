@@ -27,6 +27,10 @@ using System.Text.RegularExpressions;
 
 namespace Friendout.Infrastructure.Services;
 
+/// <summary>
+/// Default implementation of <see cref="IActivityService"/>. Validation is delegated to
+/// <see cref="Friendout.Infrastructure.Utils.ActivityValidator"/> so the web API and the MCP server share the same rules.
+/// </summary>
 public class ActivityService : IActivityService
 {
     private readonly FriendoutDbContext _friendoutDbContext;
@@ -38,6 +42,17 @@ public class ActivityService : IActivityService
     private readonly AppOptions _appOptions;
     private readonly IGeocodingService _geocodingService;
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ActivityService"/> class.
+    /// </summary>
+    /// <param name="friendoutDbContext">The database context.</param>
+    /// <param name="logger">The logger.</param>
+    /// <param name="fileService">Stores and deletes activity images.</param>
+    /// <param name="notificationDispatcher">Sends notifications to participants.</param>
+    /// <param name="hubNotifier">Pushes real-time updates to connected clients.</param>
+    /// <param name="scopeFactory">Creates scopes for work running outside the request.</param>
+    /// <param name="appOptions">The application options.</param>
+    /// <param name="geocodingService">Resolves place names from coordinates.</param>
     public ActivityService(
         FriendoutDbContext friendoutDbContext,
         ILogger<ActivityService> logger,
@@ -178,6 +193,7 @@ public class ActivityService : IActivityService
         return null;
     }
 
+    /// <inheritdoc />
     public async Task<ServiceResult<List<ActivityDto>>> GetActivitiesAsync(string userId, ActivityFilterDto filter)
     {
         try
@@ -265,6 +281,7 @@ public class ActivityService : IActivityService
         }
     }
 
+    /// <inheritdoc />
     public async Task<ServiceResult<ActivityDetailsDto>> GetActivityByIdAsync(string activityId, string userId)
     {
         try
@@ -397,6 +414,7 @@ public class ActivityService : IActivityService
         }
     }
 
+    /// <inheritdoc />
     public async Task<ServiceResult<ActivityDto>> CreateActivityAsync(CreateActivityDto createActivityDto, string userId)
     {
         try
@@ -561,6 +579,7 @@ public class ActivityService : IActivityService
         }
     }
 
+    /// <inheritdoc />
     public async Task<ServiceResult<ActivityDto>> UpdateActivityAsync(UpdateActivityDto activityDto, string userId)
     {
         try
@@ -803,6 +822,7 @@ public class ActivityService : IActivityService
         }
     }
 
+    /// <inheritdoc />
     public async Task<ServiceResult<ActivityDto>> DeleteActivityAsync(string activityId, string userId)
     {
         var activity = await _friendoutDbContext.Activities
@@ -889,6 +909,7 @@ public class ActivityService : IActivityService
         return data;
     }
 
+    /// <inheritdoc />
     public async Task<ServiceResult<ShareLinkDto>> GetOrCreateShareLinkAsync(string activityId, string userId)
     {
         try
@@ -915,6 +936,7 @@ public class ActivityService : IActivityService
         }
     }
 
+    /// <inheritdoc />
     public async Task<ServiceResult<PublicActivityDto>> GetPublicActivityAsync(string shareToken)
     {
         if (string.IsNullOrWhiteSpace(shareToken))

@@ -1,7 +1,7 @@
 namespace Friendout.Domain.Models;
 
 /// <summary>
-/// Abstraction d'un fichier uploadé, indépendante du framework web
+/// Abstraction of an uploaded file, independent of the web framework.
 /// </summary>
 public class FileUpload
 {

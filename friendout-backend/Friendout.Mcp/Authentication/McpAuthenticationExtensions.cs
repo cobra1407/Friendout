@@ -5,6 +5,9 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Friendout.Mcp.Authentication;
 
+/// <summary>
+/// Extension methods to plug MCP access token authentication into the ASP.NET Core pipeline.
+/// </summary>
 public static class McpAuthenticationExtensions
 {
     /// <summary>
@@ -12,6 +15,8 @@ public static class McpAuthenticationExtensions
     /// MCP tokens are only accepted where the <see cref="McpAuthenticationDefaults.Policy"/>
     /// policy is explicitly applied.
     /// </summary>
+    /// <param name="builder">The authentication builder.</param>
+    /// <returns>The same builder, to chain calls.</returns>
     public static AuthenticationBuilder AddMcpAccessToken(this AuthenticationBuilder builder)
     {
         builder.AddScheme<AuthenticationSchemeOptions, McpAuthenticationHandler>(

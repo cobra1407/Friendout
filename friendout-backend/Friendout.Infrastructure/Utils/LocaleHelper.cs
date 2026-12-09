@@ -3,6 +3,9 @@ using System.Globalization;
 
 namespace Friendout.Infrastructure.Utils;
 
+/// <summary>
+/// Helpers to format dates and texts according to a user's stored locale rather than the server's culture.
+/// </summary>
 public static class LocaleHelper
 {
     /// <summary>

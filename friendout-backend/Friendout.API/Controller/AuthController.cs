@@ -11,6 +11,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace friendout_backend.Controller;
 
+/// <summary>
+/// Authentication endpoints: the available login methods, the identity of the current user,
+/// the refresh of the session and the logout. Signing in itself goes through the OAuth controllers.
+/// </summary>
 [ApiController]
 public class AuthController : ControllerBase
 {
@@ -163,6 +167,10 @@ public class AuthController : ControllerBase
         return Ok();
     }
 
+    /// <summary>
+    /// Signs the current user out. The access token is blacklisted until its expiry, the refresh
+    /// token sent in the cookie is revoked, and the authentication cookies are deleted.
+    /// </summary>
     [HttpPost("auth/logout")]
     [Authorize]
     public async Task<IActionResult> Logout()

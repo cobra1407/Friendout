@@ -18,6 +18,11 @@ public class PublicActivityController : ControllerBase
     private readonly IActivityService _activityService;
     private readonly ILogger<PublicActivityController> _logger;
 
+    /// <summary>
+    /// Creates the controller.
+    /// </summary>
+    /// <param name="activityService">Provides the public view of a shared activity.</param>
+    /// <param name="logger">Logger of the controller.</param>
     public PublicActivityController(IActivityService activityService, ILogger<PublicActivityController> logger)
     {
         _activityService = activityService;

@@ -4,16 +4,16 @@ using Microsoft.AspNetCore.Http;
 namespace friendout_backend.Mappers;
 
 /// <summary>
-/// Mapper pour convertir les types spécifiques à ASP.NET Core vers les modèles de domaine.
-/// Cette classe permet d'isoler les dépendances web de la couche Domain.
+/// Mapper that converts ASP.NET Core specific types into domain models.
+/// It keeps the web dependencies out of the Domain layer.
 /// </summary>
 public static class FileUploadMapper
 {
     /// <summary>
-    /// Convertit un IFormFile en FileUpload (modèle de domaine).
+    /// Converts an IFormFile into a FileUpload (domain model).
     /// </summary>
-    /// <param name="formFile">Le fichier uploadé depuis ASP.NET Core</param>
-    /// <returns>Un FileUpload ou null si formFile est null</returns>
+    /// <param name="formFile">The file uploaded through ASP.NET Core</param>
+    /// <returns>A FileUpload, or null when formFile is null or empty</returns>
     public static FileUpload? ToFileUpload(IFormFile? formFile)
     {
         if (formFile == null || formFile.Length == 0)

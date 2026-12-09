@@ -15,6 +15,10 @@ using Microsoft.Extensions.Options;
 
 namespace Friendout.Infrastructure.Services;
 
+/// <summary>
+/// Default implementation of <see cref="IAdminService"/>. Every administrative change is recorded
+/// in the application log together with the admin who performed it.
+/// </summary>
 public class AdminService : IAdminService
 {
     private readonly FriendoutDbContext _db;
@@ -25,6 +29,16 @@ public class AdminService : IAdminService
     private readonly ISettingsService _settingsService;
     private readonly IAccountDeletionService _accountDeletionService;
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="AdminService"/> class.
+    /// </summary>
+    /// <param name="db">The database context.</param>
+    /// <param name="appLog">The application log.</param>
+    /// <param name="httpContextAccessor">Gives access to the current request, to identify the acting admin.</param>
+    /// <param name="notificationDispatcher">Sends notifications (e.g. access request decisions).</param>
+    /// <param name="settingsService">The access settings service.</param>
+    /// <param name="accountDeletionService">Handles the deletion of user accounts.</param>
+    /// <param name="appOptions">The application options.</param>
     public AdminService(
         FriendoutDbContext db,
         IAppLogService appLog,
@@ -60,6 +74,7 @@ public class AdminService : IAdminService
     // Access Mode
     // -------------------------
 
+    /// <inheritdoc />
     public async Task<AccessModeDto> GetAccessModeAsync()
     {
         var guildCount = await _db.AllowedGuilds.CountAsync();
@@ -88,6 +103,7 @@ public class AdminService : IAdminService
     // Logs
     // -------------------------
 
+    /// <inheritdoc />
     public async Task<List<AppLogDto>> GetLogsAsync(string? level, int limit, int skip = 0)
     {
         var query = _db.AppLogs.AsQueryable();
@@ -103,6 +119,7 @@ public class AdminService : IAdminService
             .ToListAsync();
     }
 
+    /// <inheritdoc />
     public async Task ClearLogsAsync()
     {
         await _db.AppLogs.ExecuteDeleteAsync();
@@ -112,6 +129,7 @@ public class AdminService : IAdminService
     // Guilds
     // -------------------------
 
+    /// <inheritdoc />
     public async Task<List<GuildDto>> GetAllowedGuildsAsync()
     {
         return await _db.AllowedGuilds
@@ -120,6 +138,7 @@ public class AdminService : IAdminService
             .ToListAsync();
     }
 
+    /// <inheritdoc />
     public async Task<ServiceResult<GuildDto>> AddAllowedGuildAsync(AddGuildDto dto)
     {
         if (await _db.AllowedGuilds.AnyAsync(g => g.GuildId == dto.GuildId))
@@ -142,6 +161,7 @@ public class AdminService : IAdminService
         }
     }
 
+    /// <inheritdoc />
     public async Task<ServiceResult<bool>> DeleteAllowedGuildAsync(int id)
     {
         var guild = await _db.AllowedGuilds.FindAsync(id);
@@ -159,6 +179,7 @@ public class AdminService : IAdminService
     // Emails
     // -------------------------
 
+    /// <inheritdoc />
     public async Task<List<EmailDto>> GetAllowedEmailsAsync()
     {
         return await _db.AllowedEmails
@@ -167,6 +188,7 @@ public class AdminService : IAdminService
             .ToListAsync();
     }
 
+    /// <inheritdoc />
     public async Task<ServiceResult<EmailDto>> AddAllowedEmailAsync(AddEmailDto dto)
     {
         var email = dto.Email.Trim().ToLowerInvariant();
@@ -189,6 +211,7 @@ public class AdminService : IAdminService
         }
     }
 
+    /// <inheritdoc />
     public async Task<ServiceResult<bool>> DeleteAllowedEmailAsync(int id)
     {
         var entry = await _db.AllowedEmails.FindAsync(id);
@@ -204,6 +227,7 @@ public class AdminService : IAdminService
     // Access Requests
     // -------------------------
 
+    /// <inheritdoc />
     public async Task<List<AccessRequestDto>> GetAccessRequestsAsync(string? status)
     {
         var query = _db.AccessRequests.AsQueryable();
@@ -219,6 +243,7 @@ public class AdminService : IAdminService
             .ToListAsync();
     }
 
+    /// <inheritdoc />
     public async Task<ServiceResult<AccessRequestDto>> ResolveAccessRequestAsync(int id, ResolveAccessRequestDto dto)
     {
         var request = await _db.AccessRequests.FindAsync(id);
@@ -279,6 +304,7 @@ public class AdminService : IAdminService
         }
     }
 
+    /// <inheritdoc />
     public async Task<ServiceResult<bool>> SubmitAccessRequestAsync(SubmitAccessRequestDto dto)
     {
         var email = dto.Email.Trim().ToLowerInvariant();
@@ -354,6 +380,7 @@ public class AdminService : IAdminService
     // Users
     // -------------------------
 
+    /// <inheritdoc />
     public async Task<List<UserAdminDto>> GetUsersAsync(int skip = 0, int take = 30)
     {
         return await _db.Users
@@ -365,6 +392,7 @@ public class AdminService : IAdminService
             .ToListAsync();
     }
 
+    /// <inheritdoc />
     public async Task<ServiceResult<UserAdminDto>> UpdateUserRoleAsync(string id, UpdateUserRoleDto dto)
     {
         var user = await _db.Users.FindAsync(id);
@@ -397,6 +425,7 @@ public class AdminService : IAdminService
         }
     }
 
+    /// <inheritdoc />
     public async Task<ServiceResult<bool>> DeleteUserAsync(string id)
     {
         var user = await _db.Users

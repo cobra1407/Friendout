@@ -1,41 +1,41 @@
 ﻿namespace Friendout.Infrastructure.Services;
 
 /// <summary>
-/// Représente le résultat d'une opération de service.
+/// Represents the result of a service operation.
 /// </summary>
-/// <typeparam name="T">Le type des données retournées par l'opération.</typeparam>
+/// <typeparam name="T">The type of the data returned by the operation.</typeparam>
 public class ServiceResult<T>
 {
     /// <summary>
-    /// Obtient ou définit les données résultantes de l'opération.
+    /// Gets or sets the data resulting from the operation.
     /// </summary>
     public T Data { get; set; }
 
     /// <summary>
-    /// Obtient ou définit une valeur indiquant si l'opération a réussi.
+    /// Gets or sets a value indicating whether the operation succeeded.
     /// </summary>
     public bool IsSuccess { get; set; }
 
     /// <summary>
-    /// Obtient ou définit le message d'erreur en cas d'échec de l'opération.
+    /// Gets or sets the error message when the operation failed.
     /// </summary>
     public string ErrorMessage { get; set; }
     
     /// <summary>
-    /// Crée une instance de <see cref="ServiceResult{T}"/> pour indiquer le succès de l'opération.
+    /// Creates a <see cref="ServiceResult{T}"/> indicating that the operation succeeded.
     /// </summary>
-    /// <param name="data">Les données résultantes de l'opération.</param>
-    /// <returns>Une nouvelle instance de <see cref="ServiceResult{T}"/> indiquant le succès de l'opération.</returns>
+    /// <param name="data">The data resulting from the operation.</param>
+    /// <returns>A new <see cref="ServiceResult{T}"/> indicating success.</returns>
     public static ServiceResult<T> Success(T data)
     {
         return new ServiceResult<T> { Data = data, IsSuccess = true };
     }
 
     /// <summary>
-    /// Crée une instance de <see cref="ServiceResult{T}"/> pour indiquer l'échec de l'opération avec un message d'erreur spécifié.
+    /// Creates a <see cref="ServiceResult{T}"/> indicating that the operation failed, with the given error message.
     /// </summary>
-    /// <param name="errorMessage">Le message d'erreur indiquant la raison de l'échec de l'opération.</param>
-    /// <returns>Une nouvelle instance de <see cref="ServiceResult{T}"/> indiquant l'échec de l'opération.</returns>
+    /// <param name="errorMessage">The error message giving the reason for the failure.</param>
+    /// <returns>A new <see cref="ServiceResult{T}"/> indicating failure.</returns>
     public static ServiceResult<T> Failure(string errorMessage)
     {
         return new ServiceResult<T> { IsSuccess = false, ErrorMessage = errorMessage };

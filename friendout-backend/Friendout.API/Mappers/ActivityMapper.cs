@@ -117,6 +117,17 @@ namespace friendout_backend.Mappers
             };
         }
 
+        /// <summary>
+        /// Converts a <see cref="CreateActivityRequest"/> (API) into an <see cref="UpdateActivityDto"/> (Domain).
+        /// The same request model is used to create and to update an activity.
+        /// </summary>
+        /// <param name="activityId">Identifier of the activity to update.</param>
+        /// <param name="request">The API request model containing the new activity data.</param>
+        /// <param name="activityImage">
+        /// Optional file upload converted from IFormFile. Null keeps the current image, unless
+        /// <see cref="CreateActivityRequest.RemoveImage"/> is set.
+        /// </param>
+        /// <returns>An <see cref="UpdateActivityDto"/> to be used in the Domain layer.</returns>
         public static UpdateActivityDto ToUpdateActivityDto(string activityId, CreateActivityRequest request, FileUpload? activityImage)
         {
             return new UpdateActivityDto

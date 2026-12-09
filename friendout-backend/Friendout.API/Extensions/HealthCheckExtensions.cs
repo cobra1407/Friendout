@@ -5,6 +5,9 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace friendout_backend.Extensions;
 
+/// <summary>
+/// Health check registration and the public /api/health endpoint.
+/// </summary>
 public static class HealthCheckExtensions
 {
     /// <summary>

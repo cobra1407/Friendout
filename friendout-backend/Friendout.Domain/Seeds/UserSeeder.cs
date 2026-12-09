@@ -4,8 +4,15 @@ using Friendout.Domain.Models;
 
 namespace Friendout.Domain.Seeds;
 
+/// <summary>
+/// Fills an empty database with fake users, for development.
+/// </summary>
 public static class UserSeeder
 {
+    /// <summary>
+    /// Creates fake users, only if the database has no user yet.
+    /// </summary>
+    /// <param name="db">The database context.</param>
     public static async Task SeedAsync(FriendoutDbContext db)
     {
         int amountUserToSeed = 20;

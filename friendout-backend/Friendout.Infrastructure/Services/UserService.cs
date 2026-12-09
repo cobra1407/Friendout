@@ -12,11 +12,19 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Friendout.Infrastructure.Services;
 
+/// <summary>
+/// Default implementation of <see cref="IUserService"/>, backed by the database and the file storage.
+/// </summary>
 public class UserService : IUserService
 {
     private readonly FriendoutDbContext _friendoutDbContext;
     private readonly IFileService _fileService;
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="UserService"/> class.
+    /// </summary>
+    /// <param name="friendoutDbContext">The database context.</param>
+    /// <param name="fileService">Stores and deletes uploaded avatars.</param>
     public UserService(FriendoutDbContext friendoutDbContext, IFileService fileService)
     {
         _friendoutDbContext = friendoutDbContext;
@@ -31,6 +39,7 @@ public class UserService : IUserService
         return !await _friendoutDbContext.Users.AnyAsync();
     }
 
+    /// <inheritdoc />
     public async Task<ServiceResult<User>> GetUserByProviderAccountIdAsync(
         ProviderEnum provider,
         string providerAccountId)
@@ -139,6 +148,7 @@ public class UserService : IUserService
         });
     }
 
+    /// <inheritdoc />
     public async Task<ServiceResult<string>> GetUserEmailAsync(string  userId)
     {
         var user = await _friendoutDbContext.Users.FirstOrDefaultAsync(u => u.Id == userId);
@@ -154,6 +164,7 @@ public class UserService : IUserService
         return ServiceResult<string>.Failure("User has no email");
     }
 
+    /// <inheritdoc />
     public async Task<ServiceResult<UserProfileDto>> GetUserProfileAsync(string userId)
     {
         var user = await _friendoutDbContext.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
@@ -163,6 +174,7 @@ public class UserService : IUserService
         return ServiceResult<UserProfileDto>.Success(ToProfileDto(user));
     }
 
+    /// <inheritdoc />
     public async Task<ServiceResult<UserProfileDto>> UpdateUserProfileAsync(string userId, UpdateUserProfileDto dto)
     {
         var name = dto.Name?.Trim();
@@ -182,6 +194,7 @@ public class UserService : IUserService
         return ServiceResult<UserProfileDto>.Success(ToProfileDto(user));
     }
 
+    /// <inheritdoc />
     public async Task<ServiceResult<UserProfileDto>> UploadAvatarAsync(string userId, FileUpload avatar)
     {
         var user = await _friendoutDbContext.Users.FirstOrDefaultAsync(u => u.Id == userId);

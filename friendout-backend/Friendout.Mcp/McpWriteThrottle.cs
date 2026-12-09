@@ -13,11 +13,18 @@ namespace Friendout.Mcp;
 /// </summary>
 public sealed class McpWriteThrottle : IDisposable
 {
+    /// <summary>Default number of writes allowed per user over any one-minute window.</summary>
     public const int DefaultPerMinute = 10;
+    /// <summary>Default number of writes allowed per user over any one-hour window.</summary>
     public const int DefaultPerHour = 60;
 
     private readonly PartitionedRateLimiter<string> _limiter;
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="McpWriteThrottle"/> class.
+    /// </summary>
+    /// <param name="perMinute">Writes allowed per user and per minute.</param>
+    /// <param name="perHour">Writes allowed per user and per hour.</param>
     public McpWriteThrottle(int perMinute = DefaultPerMinute, int perHour = DefaultPerHour)
     {
         // Chained: a call must fit in both windows. The short one stops bursts,
@@ -28,6 +35,8 @@ public sealed class McpWriteThrottle : IDisposable
     }
 
     /// <summary>Counts one write for this user, or throws if the quota is used up.</summary>
+    /// <param name="userId">The identifier of the user making the write.</param>
+    /// <exception cref="ModelContextProtocol.McpException">The user exceeded the allowed number of writes.</exception>
     public void EnsureAllowed(string userId)
     {
         using var lease = _limiter.AttemptAcquire(userId);
@@ -45,5 +54,6 @@ public sealed class McpWriteThrottle : IDisposable
                 QueueLimit = 0
             }));
 
+    /// <inheritdoc />
     public void Dispose() => _limiter.Dispose();
 }

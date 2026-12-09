@@ -7,18 +7,31 @@ namespace Friendout.Mcp.Tools;
 /// <summary>Requested changes. A null value means "leave as it is".</summary>
 public record ActivityChanges
 {
+    /// <summary>The new title.</summary>
     public string? Title { get; init; }
+    /// <summary>The new description.</summary>
     public string? Description { get; init; }
+    /// <summary>The new start date and time.</summary>
     public DateTime? StartAt { get; init; }
+    /// <summary>The new end date and time.</summary>
     public DateTime? EndAt { get; init; }
+    /// <summary>The new postal address; replaces the whole location.</summary>
     public string? Address { get; init; }
+    /// <summary>The new map link; replaces the whole location.</summary>
     public string? MapLink { get; init; }
+    /// <summary>The new online invitation link; replaces the whole location.</summary>
     public string? VirtualUrl { get; init; }
+    /// <summary>The new Discord channel name.</summary>
     public string? ChannelName { get; init; }
+    /// <summary>The new estimated price per person.</summary>
     public double? EstimatedPrice { get; init; }
+    /// <summary>Whether to remove the estimated price.</summary>
     public bool RemoveEstimatedPrice { get; init; }
+    /// <summary>The new participant limit.</summary>
     public int? MaxParticipants { get; init; }
+    /// <summary>Whether to remove the participant limit.</summary>
     public bool RemoveMaxParticipants { get; init; }
+    /// <summary>The new equipment list; replaces the current one.</summary>
     public List<string>? RequiredEquipment { get; init; }
 
     /// <summary>New sub-activities, added after the existing ones (which are never removed).</summary>
@@ -32,6 +45,10 @@ public record ActivityChanges
 /// </summary>
 public static class ActivityUpdateMapper
 {
+    /// <summary>Builds the complete update DTO by applying the requested changes to the current activity.</summary>
+    /// <param name="current">The activity as it is now.</param>
+    /// <param name="changes">The changes requested by the AI client.</param>
+    /// <returns>A complete DTO that can be passed to the activity service.</returns>
     public static UpdateActivityDto ToUpdateDto(ActivityDetailsDto current, ActivityChanges changes)
     {
         var location = current.Localisation;

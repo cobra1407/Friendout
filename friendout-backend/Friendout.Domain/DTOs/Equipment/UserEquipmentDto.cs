@@ -1,7 +1,7 @@
 namespace Friendout.Domain.DTOs.Equipment;
 
 /// <summary>
-/// DTO représentant le statut de possession d'équipement par un utilisateur pour une activité
+/// DTO representing which equipment a user owns for an activity.
 /// </summary>
 public class UserEquipmentDto
 {

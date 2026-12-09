@@ -5,6 +5,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace friendout_backend.Extensions;
 
+/// <summary>
+/// Application startup helpers: forwarded headers, database migration and seeding,
+/// and static file serving for uploads.
+/// </summary>
 public static class ApplicationExtensions
 {
     /// <summary>

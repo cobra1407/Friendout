@@ -10,12 +10,22 @@ using Microsoft.Extensions.Logging;
 
 namespace Friendout.Infrastructure.Services;
 
+/// <summary>
+/// Default implementation of <see cref="ICommentService"/>, backed by the database.
+/// Notifies connected clients through the activities hub when comments change.
+/// </summary>
 public class CommentService : ICommentService
 {
     private readonly FriendoutDbContext _dbContext;
     private readonly ILogger<CommentService> _logger;
     private readonly IActivitiesHubNotifier _hubNotifier;
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="CommentService"/> class.
+    /// </summary>
+    /// <param name="dbContext">The database context.</param>
+    /// <param name="logger">The logger.</param>
+    /// <param name="hubNotifier">Pushes real-time updates to connected clients.</param>
     public CommentService(FriendoutDbContext dbContext, ILogger<CommentService> logger, IActivitiesHubNotifier hubNotifier)
     {
         _dbContext = dbContext;
@@ -23,6 +33,7 @@ public class CommentService : ICommentService
         _hubNotifier = hubNotifier;
     }
 
+    /// <inheritdoc />
     public async Task<ServiceResult<CommentDto>> CreateCommentAsync(string activityId, string userId, string content)
     {
         if (string.IsNullOrWhiteSpace(activityId))
@@ -86,6 +97,7 @@ public class CommentService : ICommentService
         }
     }
 
+    /// <inheritdoc />
     public async Task<ServiceResult<CommentDto>> UpdateCommentAsync(string activityId, string commentId, string userId, string content)
     {
         if (string.IsNullOrWhiteSpace(activityId))
@@ -142,6 +154,7 @@ public class CommentService : ICommentService
         }
     }
 
+    /// <inheritdoc />
     public async Task<ServiceResult<bool>> DeleteCommentAsync(string activityId, string commentId, string userId)
     {
         if (string.IsNullOrWhiteSpace(activityId))
