@@ -17,7 +17,7 @@ export function NotificationBell() {
         <Popover open={open} onOpenChange={handleOpen}>
             <PopoverTrigger asChild>
                 <button
-                    className="relative p-3 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+                    className="relative p-3 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
                     aria-label="Notifications"
                 >
                     <Bell className="w-5.5 h-5.5 bell-ring" />
