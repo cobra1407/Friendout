@@ -56,7 +56,7 @@ export default function ActivityCard({ activity, onViewDetails }: ActivityCardPr
                     </div>
 
                     {/* Title */}
-                    <CardTitle className="text-lg font-semibold line-clamp-2">
+                    <CardTitle className="text-lg font-semibold leading-snug line-clamp-2">
                         {activity.title}
                     </CardTitle>
                 </div>
