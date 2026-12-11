@@ -1,8 +1,10 @@
 name: Security scan
 
-# Weekly + on-demand security scan. Each job is independent so one failure
-# does not hide the others. A failed run makes GitHub send an email.
-# The pull_request trigger only fires when this file itself changes, so the
+# Weekly + on-demand security scan, also run on pull requests that change
+# dependency files (so a vulnerable bump is caught before merge). Each job is
+# independent so one failure does not hide the others. A failed run makes
+# GitHub send an email.
+# The pull_request trigger also fires when this file itself changes, so the
 # workflow gets tested before it lands on main.
 on:
   schedule:
@@ -11,6 +13,9 @@ on:
   pull_request:
     paths:
       - ".github/workflows/security-scan.yml"
+      - "friendout-backend/**/*.csproj"
+      - "friendout-frontend/package.json"
+      - "friendout-frontend/pnpm-lock.yaml"
 
 permissions:
   contents: read
