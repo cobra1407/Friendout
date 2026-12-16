@@ -50,6 +50,46 @@ public class UrlSafetyTests
         UrlSafety.IsTrustedVirtualUrl(url).Should().BeFalse();
     }
 
+    [TestCase("/share/abc123")]
+    [TestCase("/share/Ab-Cd_09")]
+    [TestCase("/activities/3f2b8c1e-7a4d-4e9b-9c1a-5d6e7f8a9b0c")]
+    public void IsSafeReturnPath_AcceptsShareAndActivityPaths(string path)
+    {
+        UrlSafety.IsSafeReturnPath(path).Should().BeTrue();
+    }
+
+    [TestCase(null)]
+    [TestCase("")]
+    [TestCase("/")]
+    [TestCase("/share")]
+    [TestCase("/share/")]
+    [TestCase("//evil.com")]
+    [TestCase("/\\evil.com")]
+    [TestCase("\\\\evil.com")]
+    [TestCase("https://evil.com")]
+    [TestCase("javascript:alert(1)")]
+    [TestCase("/admin")]
+    [TestCase("/login")]
+    [TestCase("/share/abc/../../admin")]
+    [TestCase("/share/%2e%2e")]
+    [TestCase("/share/abc?next=https://evil.com")]
+    [TestCase("/share/abc#fragment")]
+    [TestCase("/share/abc def")]
+    [TestCase("/share/abc\n")]
+    [TestCase("/share/abc\r\nSet-Cookie: a=b")]
+    [TestCase("/activities/abc/edit")]
+    public void IsSafeReturnPath_RejectsOpenRedirectAndUnknownPaths(string? path)
+    {
+        UrlSafety.IsSafeReturnPath(path).Should().BeFalse();
+    }
+
+    [Test]
+    public void IsSafeReturnPath_RejectsOverlongTokens()
+    {
+        UrlSafety.IsSafeReturnPath("/share/" + new string('a', 100)).Should().BeTrue();
+        UrlSafety.IsSafeReturnPath("/share/" + new string('a', 101)).Should().BeFalse();
+    }
+
     [Test]
     public void TemplateEngine_HtmlEncodesUserValues()
     {

@@ -1,11 +1,13 @@
-import { Outlet, Navigate } from "react-router";
+import { Outlet, Navigate, useLocation } from "react-router";
 import { Spinner } from "@/components/ui/spinner";
 import { useAuth } from "../hooks/useAuth";
+import { buildLoginUrl } from "../utils/returnPath";
 import { RateLimitScreen } from "@/features/error/components/RateLimitScreen";
 import { PendingDeletionBanner } from "@/features/preferences/components/PendingDeletionBanner";
 
 export const ProtectedRoutes = () => {
   const { loading, isAuthenticated, isRateLimited } = useAuth();
+  const location = useLocation();
 
   if (loading) {
     return (
@@ -17,7 +19,8 @@ export const ProtectedRoutes = () => {
 
   if (isRateLimited) return <RateLimitScreen />;
 
-  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  // Remember the requested page so the user lands back on it after logging in.
+  if (!isAuthenticated) return <Navigate to={buildLoginUrl(location.pathname)} replace />;
 
   return (
     <>

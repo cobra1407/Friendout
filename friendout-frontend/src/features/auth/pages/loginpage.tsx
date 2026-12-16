@@ -13,6 +13,7 @@ import defaultImage3 from "@/assets/images/default-3.webp";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCalendarDay, faUsers, faGlassCheers } from "@fortawesome/free-solid-svg-icons";
 import { authApi } from "@/features/auth/api/auth.api";
+import { getReturnPathFromSearch } from "@/features/auth/utils/returnPath";
 
 const ACCESS_DENIED_CODES = ["discord_access_denied", "google_access_denied"];
 // Distinct from ACCESS_DENIED_CODES: this means the person USED to have access
@@ -40,6 +41,10 @@ export const LoginPage = () => {
     // whitelist rejection), used to pre-fill the access request form.
     const [deniedEmail] = useState(isAccessDenied ? (emailParam ?? "") : "");
 
+    // Page the visitor wanted to open before being asked to log in (e.g. a shared activity).
+    // Already validated, and sent to the backend so it can send them back there after login.
+    const [returnPath] = useState(() => getReturnPathFromSearch(window.location.search));
+
     // Defaults to both available while loading, so the buttons aren't both hidden during
     // the brief fetch — a provider disappears only once we know for sure it's disabled.
     const { data: loginMethods } = useQuery({
@@ -56,11 +61,11 @@ export const LoginPage = () => {
     }, [errorCode]);
 
     const handleDiscordLogin = async () => {
-        await authApi.discordLogin();
+        await authApi.discordLogin(returnPath);
     };
 
     const handleGoogleLogin = async () => {
-        await authApi.googleLogin();
+        await authApi.googleLogin(returnPath);
     };
 
     return (

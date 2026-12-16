@@ -3,6 +3,7 @@ using System.Security.Claims;
 using Friendout.Domain.Enums;
 using Friendout.Infrastructure.Interfaces;
 using Friendout.Infrastructure.Services;
+using Friendout.Infrastructure.Utils;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
@@ -86,7 +87,8 @@ public class OAuthCallbackController : ControllerBase
         if (!userResult.IsSuccess)
             return Redirect($"{frontendLoginUrl}?error=user_creation_failed");
 
-        return await IssueTokensAndRedirect(userResult.Data!, frontendActivitiesUrl);
+        return await IssueTokensAndRedirect(
+            userResult.Data!, ResolvePostLoginUrl(result.Properties, frontendActivitiesUrl));
     }
 
     /// <summary>
@@ -133,7 +135,29 @@ public class OAuthCallbackController : ControllerBase
         if (!userResult.IsSuccess)
             return Redirect($"{frontendLoginUrl}?error=user_creation_failed");
 
-        return await IssueTokensAndRedirect(userResult.Data!, frontendActivitiesUrl);
+        return await IssueTokensAndRedirect(
+            userResult.Data!, ResolvePostLoginUrl(result.Properties, frontendActivitiesUrl));
+    }
+
+    /// <summary>
+    /// Picks where to send the user after a successful login: the in-app path they came from
+    /// (carried through the OAuth state) when it is valid, otherwise the default URL.
+    /// The path is validated again here, and always appended to the frontend's own origin,
+    /// so the redirect can never leave the application.
+    /// </summary>
+    /// <param name="properties">Authentication properties restored from the OAuth state.</param>
+    /// <param name="defaultUrl">The frontend URL used when there is no valid return path.</param>
+    private static string ResolvePostLoginUrl(AuthenticationProperties? properties, string defaultUrl)
+    {
+        if (properties == null
+            || !properties.Items.TryGetValue(OAuthController.ReturnPathItemKey, out var returnPath)
+            || !UrlSafety.IsSafeReturnPath(returnPath)
+            || !Uri.TryCreate(defaultUrl, UriKind.Absolute, out var defaultUri))
+        {
+            return defaultUrl;
+        }
+
+        return defaultUri.GetLeftPart(UriPartial.Authority) + returnPath;
     }
 
     /// <summary>

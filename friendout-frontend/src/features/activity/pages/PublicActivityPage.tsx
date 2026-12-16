@@ -21,6 +21,7 @@ import ActivityMainDetails from "@/features/activity/components/ActivityMainDeta
 import { SpotsIndicator } from "@/features/activity/components/SpotsIndicator";
 import { PublicActivityParticipation } from "../components/PublicActitiyParticipation";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import { buildLoginUrl } from "@/features/auth/utils/returnPath";
 
 export default function PublicActivityPage() {
     const { shareToken } = useParams<{ shareToken: string }>();
@@ -190,7 +191,7 @@ export default function PublicActivityPage() {
                                 </p>
                             </div>
                             <Button
-                                onClick={() => navigate("/login")}
+                                onClick={() => navigate(buildLoginUrl(shareToken ? `/share/${shareToken}` : null))}
                                 className="w-full bg-slate-900 hover:bg-slate-800 text-white gap-2 shadow-sm"
                             >
                                 <LogIn className="w-4 h-4" />

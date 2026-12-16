@@ -1,4 +1,5 @@
 using AspNet.Security.OAuth.Discord;
+using Friendout.Infrastructure.Utils;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Mvc;
@@ -15,30 +16,45 @@ namespace friendout_backend.Controller;
 public class OAuthController : ControllerBase
 {
     /// <summary>
+    /// Key under which the validated return path travels in <see cref="AuthenticationProperties.Items"/>.
+    /// The items are stored in the protected OAuth <c>state</c>, so they cannot be altered by the
+    /// client while the user is at the provider.
+    /// </summary>
+    internal const string ReturnPathItemKey = "returnPath";
+
+    /// <summary>
     /// Initiates the OAuth2 login flow with Discord.
     /// </summary>
+    /// <param name="returnPath">Optional in-app path to open after login (e.g. <c>/share/abc</c>); ignored unless it passes <see cref="UrlSafety.IsSafeReturnPath"/>.</param>
     [HttpGet("discord")]
-    public IActionResult LoginWithDiscord()
+    public IActionResult LoginWithDiscord([FromQuery] string? returnPath = null)
     {
-        var properties = new AuthenticationProperties
-        {
-            RedirectUri = "/api/oauth/callback/discord",
-            IsPersistent = true
-        };
+        var properties = CreateProperties("/api/oauth/callback/discord", returnPath);
         return Challenge(properties, DiscordAuthenticationDefaults.AuthenticationScheme);
     }
 
     /// <summary>
     /// Initiates the OAuth2 login flow with Google.
     /// </summary>
+    /// <param name="returnPath">Optional in-app path to open after login (e.g. <c>/share/abc</c>); ignored unless it passes <see cref="UrlSafety.IsSafeReturnPath"/>.</param>
     [HttpGet("google")]
-    public IActionResult LoginWithGoogle()
+    public IActionResult LoginWithGoogle([FromQuery] string? returnPath = null)
+    {
+        var properties = CreateProperties("/api/oauth/callback/google", returnPath);
+        return Challenge(properties, GoogleDefaults.AuthenticationScheme);
+    }
+
+    private static AuthenticationProperties CreateProperties(string callbackPath, string? returnPath)
     {
         var properties = new AuthenticationProperties
         {
-            RedirectUri = "/api/oauth/callback/google",
+            RedirectUri = callbackPath,
             IsPersistent = true
         };
-        return Challenge(properties, GoogleDefaults.AuthenticationScheme);
+
+        if (UrlSafety.IsSafeReturnPath(returnPath))
+            properties.Items[ReturnPathItemKey] = returnPath;
+
+        return properties;
     }
 }
