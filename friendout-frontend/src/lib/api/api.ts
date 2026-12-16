@@ -1,4 +1,5 @@
 import axios from "axios";
+import { buildLoginUrl } from "@/features/auth/utils/returnPath";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "/api";
 
@@ -51,8 +52,8 @@ api.interceptors.response.use(
         await refreshPromise;
         return api(originalRequest);
       } catch {
-        // Refresh failed: session is over, redirect to login.
-        window.location.href = "/login";
+        // Refresh failed: session is over, redirect to login (remembering the current page).
+        window.location.href = buildLoginUrl(window.location.pathname);
         return Promise.reject(error);
       }
     }

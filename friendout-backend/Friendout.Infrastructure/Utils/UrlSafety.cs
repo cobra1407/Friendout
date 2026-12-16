@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace Friendout.Infrastructure.Utils;
 
@@ -34,6 +35,25 @@ public static class UrlSafety
         "revolt.chat", "stoat.chat",
         "guilded.gg"
     };
+
+    // Frontend pages a visitor may be sent back to after logging in: a shared activity or an
+    // activity page. \z (not $) so a trailing newline cannot slip through.
+    private static readonly Regex SafeReturnPathPattern = new(
+        @"^/(share|activities)/[A-Za-z0-9_-]{1,100}\z",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant,
+        TimeSpan.FromMilliseconds(100));
+
+    /// <summary>
+    /// True when the value is an allowed in-app path to return to after login
+    /// (<c>/share/&lt;token&gt;</c> or <c>/activities/&lt;id&gt;</c>). It is an allow-list on purpose:
+    /// anything else (absolute URLs, <c>//host</c>, backslashes, other routes) is rejected so
+    /// the login flow cannot be used as an open redirect.
+    /// </summary>
+    public static bool IsSafeReturnPath(string? path)
+    {
+        if (string.IsNullOrEmpty(path)) return false;
+        return SafeReturnPathPattern.IsMatch(path);
+    }
 
     /// <summary>
     /// True when the value is empty or an absolute http(s) URL.

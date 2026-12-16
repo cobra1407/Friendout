@@ -1,6 +1,7 @@
 import api from "@/lib/api/api";
 import type { User } from "@/features/user/types/user.type";
 import axios from "axios";
+import { withReturnPath } from "@/features/auth/utils/returnPath";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "/api";
 const DISCORD_AUTH_URL =
@@ -45,11 +46,11 @@ export const authApi = {
     await api.post("/auth/logout");
   },
 
-  discordLogin: async () => {
-    window.location.href = DISCORD_AUTH_URL;
+  discordLogin: async (returnPath?: string | null) => {
+    window.location.href = withReturnPath(DISCORD_AUTH_URL, returnPath);
   },
 
-  googleLogin: async () => {
-    window.location.href = GOOGLE_AUTH_URL;
+  googleLogin: async (returnPath?: string | null) => {
+    window.location.href = withReturnPath(GOOGLE_AUTH_URL, returnPath);
   },
 };
