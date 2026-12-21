@@ -1,0 +1,36 @@
+using friendout_backend.RequestModels.Proposal;
+using Friendout.Domain.DTOs.Proposal;
+using Friendout.Domain.Models;
+
+namespace friendout_backend.Mappers;
+
+/// <summary>
+/// Converts proposal request models (web layer) into the DTOs of the service layer.
+/// </summary>
+public static class ProposalMapper
+{
+    /// <summary>
+    /// Builds the DTO used to create a proposal. Empty image files are skipped; the order of
+    /// the remaining ones is kept.
+    /// </summary>
+    /// <param name="request">The request received by the API.</param>
+    /// <returns>The DTO to give to the service.</returns>
+    public static CreateProposalDto ToCreateProposalDto(CreateProposalRequest request)
+        => new()
+        {
+            Title = request.Title,
+            Description = request.Description,
+            WindowStart = request.WindowStart,
+            WindowEnd = request.WindowEnd,
+            ResponseDeadline = request.ResponseDeadline,
+            LinkUrl = request.LinkUrl,
+            Address = request.Address,
+            MapLink = request.MapLink,
+            VirtualUrl = request.VirtualUrl,
+            ChannelName = request.ChannelName,
+            Images = (request.Images ?? [])
+                .Select(FileUploadMapper.ToFileUpload)
+                .OfType<FileUpload>()
+                .ToList()
+        };
+}
