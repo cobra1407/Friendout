@@ -372,6 +372,57 @@ public class ProposalServiceTests
         (await _db.ProposalAvailabilities.CountAsync()).Should().Be(0);
     }
 
+    // ---- Best dates ----
+
+    [Test]
+    public async Task GetBestDates_ReturnsTheDatesThatSuitTheMostPeople()
+    {
+        var created = await CreateAsync();
+        var d1 = created.WindowStart;
+        var d2 = created.WindowStart.AddDays(1);
+        await _service.SetInterestAsync(created.Id, _friend.Id, true);
+        await _service.SubmitAvailabilitiesAsync(created.Id, _organizer.Id, [Day(d1), Day(d2)]);
+        await _service.SubmitAvailabilitiesAsync(created.Id, _friend.Id, [Day(d2)]);
+
+        var result = await _service.GetBestDatesAsync(created.Id, _organizer.Id);
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        var best = result.Data.Should().ContainSingle().Subject;
+        best.Date.Should().Be(d2);
+        best.AvailableUsernames.Should().BeEquivalentTo("Thomas", "Lea");
+    }
+
+    [Test]
+    public async Task GetBestDates_IsReservedToTheOrganizer()
+    {
+        var created = await CreateAsync();
+        await _service.SetInterestAsync(created.Id, _friend.Id, true);
+
+        var result = await _service.GetBestDatesAsync(created.Id, _friend.Id);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorMessage.Should().Be("proposal.error_not_organizer");
+    }
+
+    [Test]
+    public async Task GetBestDates_ListsPeopleWhoHaveNotAnsweredAsPending()
+    {
+        var created = await CreateAsync();
+        await _service.SetInterestAsync(created.Id, _friend.Id, true);
+        await _service.SubmitAvailabilitiesAsync(created.Id, _organizer.Id, [Day(created.WindowStart)]);
+        var third = new User { Name = "Paul" };
+        _db.Users.Add(third);
+        await _db.SaveChangesAsync();
+        await _service.SetInterestAsync(created.Id, third.Id, true);
+        await _service.SubmitAvailabilitiesAsync(created.Id, third.Id, [Day(created.WindowStart)]);
+
+        var result = await _service.GetBestDatesAsync(created.Id, _organizer.Id);
+
+        var best = result.Data.Should().ContainSingle().Subject;
+        best.PendingUsernames.Should().Equal("Lea");
+        best.AvailableUsernames.Should().BeEquivalentTo("Thomas", "Paul");
+    }
+
     // ---- Delete ----
 
     [Test]

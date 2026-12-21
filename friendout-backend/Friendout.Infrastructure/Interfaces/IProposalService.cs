@@ -65,6 +65,15 @@ public interface IProposalService
     Task<ServiceResult<ProposalDto>> SubmitAvailabilitiesAsync(string proposalId, string userId, List<ProposalAvailabilityDayDto> days);
 
     /// <summary>
+    /// Computes the best dates (at most three) from the availabilities given so far. Reserved to
+    /// the organizer, who is the one choosing the date.
+    /// </summary>
+    /// <param name="proposalId">The proposal identifier.</param>
+    /// <param name="userId">The identifier of the requesting user, who must be the organizer.</param>
+    /// <returns>The suggested dates, best first (possibly none), or a failure if the proposal cannot be found, is not open or the user is not its organizer.</returns>
+    Task<ServiceResult<List<ProposalDateSuggestionDto>>> GetBestDatesAsync(string proposalId, string userId);
+
+    /// <summary>
     /// Marks as expired the open proposals whose deadline passed more than the organizer's grace
     /// period ago. Called by a scheduled job.
     /// </summary>

@@ -200,6 +200,55 @@ public class ProposalService : IProposalService
     }
 
     /// <inheritdoc />
+    public async Task<ServiceResult<List<ProposalDateSuggestionDto>>> GetBestDatesAsync(string proposalId, string userId)
+    {
+        try
+        {
+            var proposal = await _db.Proposals
+                .AsNoTracking()
+                .FirstOrDefaultAsync(p => p.Id == proposalId);
+
+            if (proposal is null)
+                return ServiceResult<List<ProposalDateSuggestionDto>>.Failure("proposal.error_not_found");
+            if (!string.Equals(proposal.CreatedBy, userId, StringComparison.Ordinal))
+                return ServiceResult<List<ProposalDateSuggestionDto>>.Failure("proposal.error_not_organizer");
+            if (proposal.Status != ProposalStatus.Open)
+                return ServiceResult<List<ProposalDateSuggestionDto>>.Failure("proposal.error_closed");
+
+            var interests = await _db.ProposalInterests
+                .AsNoTracking()
+                .Where(i => i.ProposalId == proposalId && i.IsInterested)
+                .OrderBy(i => i.CreatedAt)
+                .Select(i => new
+                {
+                    i.UserId,
+                    i.User.Name,
+                    Submitted = i.AvailabilitySubmittedAt != null,
+                    Days = i.Availabilities.Select(a => new { a.Date, a.DayParts }).ToList()
+                })
+                .ToListAsync();
+
+            var participants = interests
+                .Select(i => new ProposalDateFinder.Participant(
+                    i.UserId,
+                    i.Name,
+                    i.UserId == proposal.CreatedBy,
+                    i.Submitted,
+                    i.Days.ToDictionary(d => d.Date, d => d.DayParts)))
+                .ToList();
+
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var suggestions = ProposalDateFinder.FindBestDates(proposal.WindowStart, proposal.WindowEnd, participants, today);
+            return ServiceResult<List<ProposalDateSuggestionDto>>.Success(suggestions);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to compute the best dates of proposal {ProposalId}", proposalId);
+            return ServiceResult<List<ProposalDateSuggestionDto>>.Failure("An error occurred while computing the best dates");
+        }
+    }
+
+    /// <inheritdoc />
     public async Task<int> ExpireOverdueProposalsAsync()
     {
         var now = DateTime.UtcNow;
