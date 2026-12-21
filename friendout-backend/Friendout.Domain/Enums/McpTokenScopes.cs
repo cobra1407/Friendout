@@ -14,5 +14,9 @@ public enum McpTokenScopes
     UpdateActivities = 8,
     ReadEquipmentLists = 16,
     WriteEquipmentLists = 32,
+    ReadProposals = 64,
+    CreateProposals = 128,
+    AnswerProposals = 256,
     All = ReadActivities | CreateActivities | JoinActivities | UpdateActivities | ReadEquipmentLists | WriteEquipmentLists
+        | ReadProposals | CreateProposals | AnswerProposals
 }
