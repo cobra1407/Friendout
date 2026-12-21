@@ -5,6 +5,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <PackageReference Include="Microting.EntityFrameworkCore.MySql" Version="10.0.16" />
       <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.1" />
     </ItemGroup>
 
