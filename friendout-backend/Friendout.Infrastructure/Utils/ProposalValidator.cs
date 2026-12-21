@@ -10,8 +10,9 @@ namespace Friendout.Infrastructure.Utils;
 
 /// <summary>
 /// Business validation of a proposal and of the availabilities given to it, applied by the
-/// service so that every entry point (web API, MCP) gets the same rules. Messages follow the
-/// convention of <see cref="ActivityValidator"/>: French text, or an i18n key for URL errors.
+/// service so that every entry point (web API, MCP) gets the same rules. Every error is an i18n key
+/// (<c>proposal.error_*</c>) that the frontend translates; the keys carry no parameters, so the
+/// translations state the limits (see <see cref="ValidationLimits"/> and <see cref="ProposalPolicy"/>).
 /// </summary>
 public static class ProposalValidator
 {
@@ -41,18 +42,18 @@ public static class ProposalValidator
         // next day (or still in the previous one) depending on their time zone.
         var today = DateOnly.FromDateTime(nowUtc);
         if (input.WindowEnd < today)
-            return "La periode ne peut pas se terminer dans le passe.";
+            return "proposal.error_window_end_past";
         if (input.WindowStart < today.AddDays(-1))
-            return "La periode ne peut pas commencer dans le passe.";
+            return "proposal.error_window_start_past";
 
         if (input.ResponseDeadline.HasValue && ToUtc(input.ResponseDeadline.Value) < nowUtc - PastDeadlineTolerance)
-            return "L'echeance de reponse ne peut pas etre dans le passe.";
+            return "proposal.error_deadline_past";
 
         if (input.ResponseDeadline.HasValue && ToUtc(input.ResponseDeadline.Value) > nowUtc.AddDays(ProposalPolicy.MaxResponseDeadlineDays))
-            return $"L'echeance de reponse ne peut pas depasser {ProposalPolicy.MaxResponseDeadlineDays} jours.";
+            return "proposal.error_deadline_too_far";
 
         if (input.Images.Count > MaxProposalImages)
-            return $"Une proposition est limitee a {MaxProposalImages} images.";
+            return "proposal.error_too_many_images";
 
         return null;
     }
@@ -66,36 +67,35 @@ public static class ProposalValidator
     public static string? Validate(IProposalInput input)
     {
         if (string.IsNullOrWhiteSpace(input.Title) || input.Title.Trim().Length > MaxNameLength)
-            return $"Le titre est obligatoire et limite a {MaxNameLength} caracteres.";
+            return "proposal.error_title_invalid";
         if (string.IsNullOrWhiteSpace(input.Description))
-            return "La description est obligatoire.";
+            return "proposal.error_description_required";
 
         if (input.WindowStart == default || input.WindowEnd == default)
-            return "La periode de disponibilites est invalide.";
+            return "proposal.error_window_invalid";
         if (input.WindowEnd < input.WindowStart)
-            return "La fin de la periode doit etre superieure ou egale au debut.";
+            return "proposal.error_window_order";
         if (input.WindowEnd.DayNumber - input.WindowStart.DayNumber + 1 > MaxProposalWindowDays)
-            return $"La periode ne peut pas depasser {MaxProposalWindowDays} jours.";
+            return "proposal.error_window_too_long";
 
         // Answering after the last day of the window is pointless: the dates are gone.
         if (input.ResponseDeadline.HasValue && DateOnly.FromDateTime(ToUtc(input.ResponseDeadline.Value)) > input.WindowEnd)
-            return "L'echeance de reponse ne peut pas etre apres la fin de la periode.";
+            return "proposal.error_deadline_after_window";
 
         if (IsTooLong(input.LinkUrl, MaxProposalLinkLength))
-            return $"Le lien est limite a {MaxProposalLinkLength} caracteres.";
+            return "proposal.error_link_too_long";
         if (IsTooLong(input.Address, MaxLocalisationLength) ||
             IsTooLong(input.MapLink, MaxLocalisationLength) ||
             IsTooLong(input.VirtualUrl, MaxLocalisationLength))
-            return $"Les champs de localisation sont limites a {MaxLocalisationLength} caracteres.";
+            return "proposal.error_localisation_too_long";
         if (IsTooLong(input.ChannelName, MaxChannelNameLength))
-            return $"Le nom du salon est limite a {MaxChannelNameLength} caracteres.";
+            return "proposal.error_channel_name_too_long";
 
         var localisationFields = new[] { input.Address, input.MapLink, input.VirtualUrl };
         if (localisationFields.Count(value => !string.IsNullOrWhiteSpace(value)) > 1)
-            return "Une proposition ne peut avoir qu'un seul type de localisation.";
+            return "proposal.error_localisation_single_type";
 
-        // i18n keys, same as ActivityValidator: the frontend translates them.
-        if (!UrlSafety.IsHttpUrl(input.LinkUrl))
+                if (!UrlSafety.IsHttpUrl(input.LinkUrl))
             return "proposal.error_link_protocol";
         if (!UrlSafety.IsHttpUrl(input.MapLink) || !UrlSafety.IsTrustedVirtualUrl(input.VirtualUrl))
             return "localisation.error_url_protocol";
@@ -114,17 +114,17 @@ public static class ProposalValidator
     public static string? ValidateAvailabilities(DateOnly windowStart, DateOnly windowEnd, IReadOnlyCollection<ProposalAvailabilityDayDto> days)
     {
         if (days.Count > MaxProposalWindowDays)
-            return "Trop de jours dans la reponse.";
+            return "proposal.error_too_many_days";
         if (days.Select(d => d.Date).Distinct().Count() != days.Count)
-            return "Un jour ne peut apparaitre qu'une seule fois.";
+            return "proposal.error_duplicate_day";
 
         foreach (var day in days)
         {
             if (day.Date < windowStart || day.Date > windowEnd)
-                return "Un jour est en dehors de la periode de la proposition.";
+                return "proposal.error_day_outside_window";
             // None means "not available": the day must be left out instead. Unknown bits are refused too.
             if (day.DayParts == DayPart.None || (day.DayParts & ~DayPart.WholeDay) != DayPart.None)
-                return "Le moment de la journee est invalide.";
+                return "proposal.error_day_part_invalid";
         }
 
         return null;
