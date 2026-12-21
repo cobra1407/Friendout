@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Friendout.Domain.Constants;
 using Friendout.Domain.Context;
 using Friendout.Domain.DTOs.Image;
 using Friendout.Domain.DTOs.Localisation;
@@ -69,7 +70,7 @@ public class ProposalService : IProposalService
         {
             var proposal = await LoadDtoAsync(proposalId, userId);
             return proposal is null
-                ? ServiceResult<ProposalDto>.Failure("Proposal not found")
+                ? ServiceResult<ProposalDto>.Failure("proposal.error_not_found")
                 : ServiceResult<ProposalDto>.Success(proposal);
         }
         catch (Exception ex)
@@ -101,7 +102,9 @@ public class ProposalService : IProposalService
                 Description = dto.Description.Trim(),
                 WindowStart = dto.WindowStart,
                 WindowEnd = dto.WindowEnd,
-                ResponseDeadline = dto.ResponseDeadline.HasValue ? ToUtc(dto.ResponseDeadline.Value) : null,
+                ResponseDeadline = dto.ResponseDeadline.HasValue
+                    ? ToUtc(dto.ResponseDeadline.Value)
+                    : ProposalPolicy.DefaultResponseDeadline(now, dto.WindowEnd),
                 LinkUrl = string.IsNullOrWhiteSpace(dto.LinkUrl) ? null : dto.LinkUrl.Trim(),
                 Status = ProposalStatus.Open,
                 CreatedBy = userId,
@@ -124,8 +127,9 @@ public class ProposalService : IProposalService
                 try { fileName = await _fileService.SaveFileAsync(upload, FileCategory.ActivityImage); }
                 catch (ArgumentException ex)
                 {
+                    _logger.LogInformation(ex, "Rejected an invalid proposal image");
                     await DeleteFilesQuietlyAsync(savedFiles);
-                    return ServiceResult<ProposalDto>.Failure($"Image invalide : {ex.Message}");
+                    return ServiceResult<ProposalDto>.Failure("proposal.error_image_invalid");
                 }
                 savedFiles.Add(fileName);
 
@@ -180,25 +184,11 @@ public class ProposalService : IProposalService
                 .FirstOrDefaultAsync(p => p.Id == proposalId);
 
             if (proposal is null)
-                return ServiceResult<bool>.Failure("Proposal not found");
+                return ServiceResult<bool>.Failure("proposal.error_not_found");
             if (!string.Equals(proposal.CreatedBy, userId, StringComparison.Ordinal))
-                return ServiceResult<bool>.Failure("You are not allowed to delete this proposal.");
+                return ServiceResult<bool>.Failure("proposal.error_not_organizer");
 
-            var fileNames = proposal.Images
-                .Select(pi => FileNameFromUrl(pi.Image.Url))
-                .OfType<string>()
-                .ToList();
-
-            // The database cascade removes the answers, availabilities and image links; the image
-            // rows and the place are not owned by a cascade, so they are removed here.
-            _db.Images.RemoveRange(proposal.Images.Select(pi => pi.Image));
-            if (proposal.Localisation is not null)
-                _db.Localisations.Remove(proposal.Localisation);
-            _db.Proposals.Remove(proposal);
-            await _db.SaveChangesAsync();
-
-            // Files last: if the save above had failed, the proposal would still point at them.
-            await DeleteFilesQuietlyAsync(fileNames);
+            await RemoveProposalAsync(proposal);
 
             return ServiceResult<bool>.Success(true);
         }
@@ -210,17 +200,71 @@ public class ProposalService : IProposalService
     }
 
     /// <inheritdoc />
+    public async Task<int> ExpireOverdueProposalsAsync()
+    {
+        var now = DateTime.UtcNow;
+        var limit = now.AddDays(-ProposalPolicy.OrganizerGraceDays);
+
+        var overdue = await _db.Proposals
+            .Where(p => p.Status == ProposalStatus.Open && p.ResponseDeadline < limit)
+            .ToListAsync();
+
+        foreach (var proposal in overdue)
+        {
+            proposal.Status = ProposalStatus.Expired;
+            // UpdatedAt doubles as "expired at": the purge counts its retention from it.
+            proposal.UpdatedAt = now;
+        }
+
+        if (overdue.Count > 0)
+            await _db.SaveChangesAsync();
+
+        return overdue.Count;
+    }
+
+    /// <inheritdoc />
+    public async Task<int> PurgeExpiredProposalsAsync()
+    {
+        var limit = DateTime.UtcNow.AddDays(-ProposalPolicy.ExpiredRetentionDays);
+
+        var expired = await _db.Proposals
+            .Include(p => p.Images).ThenInclude(pi => pi.Image)
+            .Include(p => p.Localisation)
+            .Where(p => p.Status == ProposalStatus.Expired && p.UpdatedAt < limit)
+            .ToListAsync();
+
+        var purged = 0;
+        foreach (var proposal in expired)
+        {
+            try
+            {
+                await RemoveProposalAsync(proposal);
+                purged++;
+            }
+            catch (Exception ex)
+            {
+                // One failing proposal must not block the others; it will be retried next run.
+                _logger.LogError(ex, "Failed to purge the expired proposal {ProposalId}", proposal.Id);
+            }
+        }
+
+        return purged;
+    }
+
+    /// <inheritdoc />
     public async Task<ServiceResult<ProposalDto>> SetInterestAsync(string proposalId, string userId, bool isInterested)
     {
         try
         {
             var proposal = await _db.Proposals.FirstOrDefaultAsync(p => p.Id == proposalId);
             if (proposal is null)
-                return ServiceResult<ProposalDto>.Failure("Proposal not found");
+                return ServiceResult<ProposalDto>.Failure("proposal.error_not_found");
             if (proposal.Status != ProposalStatus.Open)
-                return ServiceResult<ProposalDto>.Failure("Cette proposition n'accepte plus de reponses.");
+                return ServiceResult<ProposalDto>.Failure("proposal.error_closed");
+            if (IsDeadlinePassedFor(proposal, userId))
+                return ServiceResult<ProposalDto>.Failure(DeadlinePassedMessage);
             if (!isInterested && proposal.CreatedBy == userId)
-                return ServiceResult<ProposalDto>.Failure("L'organisateur participe forcement a sa proposition.");
+                return ServiceResult<ProposalDto>.Failure("proposal.error_organizer_cannot_decline");
 
             var interest = await _db.ProposalInterests
                 .Include(i => i.Availabilities)
@@ -262,9 +306,11 @@ public class ProposalService : IProposalService
         {
             var proposal = await _db.Proposals.FirstOrDefaultAsync(p => p.Id == proposalId);
             if (proposal is null)
-                return ServiceResult<ProposalDto>.Failure("Proposal not found");
+                return ServiceResult<ProposalDto>.Failure("proposal.error_not_found");
             if (proposal.Status != ProposalStatus.Open)
-                return ServiceResult<ProposalDto>.Failure("Cette proposition n'accepte plus de reponses.");
+                return ServiceResult<ProposalDto>.Failure("proposal.error_closed");
+            if (IsDeadlinePassedFor(proposal, userId))
+                return ServiceResult<ProposalDto>.Failure(DeadlinePassedMessage);
 
             var validationError = ProposalValidator.ValidateAvailabilities(proposal.WindowStart, proposal.WindowEnd, days);
             if (validationError is not null)
@@ -274,7 +320,7 @@ public class ProposalService : IProposalService
                 .Include(i => i.Availabilities)
                 .FirstOrDefaultAsync(i => i.ProposalId == proposalId && i.UserId == userId && i.IsInterested);
             if (interest is null)
-                return ServiceResult<ProposalDto>.Failure("Indiquez d'abord que vous etes interesse.");
+                return ServiceResult<ProposalDto>.Failure("proposal.error_not_interested");
 
             // Update in place rather than delete-and-reinsert: removing and re-adding the same day
             // in one save could hit the unique (interest, day) index depending on statement order.
@@ -309,6 +355,34 @@ public class ProposalService : IProposalService
             _logger.LogError(ex, "Failed to save the availabilities for proposal {ProposalId}", proposalId);
             return ServiceResult<ProposalDto>.Failure("An error occurred while saving the availabilities");
         }
+    }
+
+    private const string DeadlinePassedMessage = "proposal.error_deadline_passed";
+
+    /// <summary>After the deadline only the organizer can still answer: they need their own availabilities to confirm a date.</summary>
+    private static bool IsDeadlinePassedFor(Proposal proposal, string userId)
+        => proposal.CreatedBy != userId && proposal.ResponseDeadline < DateTime.UtcNow;
+
+    /// <summary>
+    /// Removes a proposal whose images and place are already loaded, then its files. The database
+    /// cascade removes the answers, availabilities and image links; the image rows and the place are
+    /// not owned by a cascade, so they are removed here.
+    /// </summary>
+    private async Task RemoveProposalAsync(Proposal proposal)
+    {
+        var fileNames = proposal.Images
+            .Select(pi => FileNameFromUrl(pi.Image.Url))
+            .OfType<string>()
+            .ToList();
+
+        _db.Images.RemoveRange(proposal.Images.Select(pi => pi.Image));
+        if (proposal.Localisation is not null)
+            _db.Localisations.Remove(proposal.Localisation);
+        _db.Proposals.Remove(proposal);
+        await _db.SaveChangesAsync();
+
+        // Files last: if the save above had failed, the proposal would still point at them.
+        await DeleteFilesQuietlyAsync(fileNames);
     }
 
     private Task<ProposalDto?> LoadDtoAsync(string proposalId, string userId)

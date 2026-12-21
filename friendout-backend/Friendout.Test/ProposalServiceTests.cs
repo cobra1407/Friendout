@@ -1,3 +1,4 @@
+using Friendout.Domain.Constants;
 using Friendout.Domain.Context;
 using Friendout.Domain.DTOs.Proposal;
 using Friendout.Domain.Enums;
@@ -128,10 +129,134 @@ public class ProposalServiceTests
         var result = await _service.CreateProposalAsync(dto, _organizer.Id);
 
         result.IsSuccess.Should().BeFalse();
-        result.ErrorMessage.Should().Contain("Image invalide");
+        result.ErrorMessage.Should().Be("proposal.error_image_invalid");
         _files.Saved.Should().ContainSingle();
         _files.Deleted.Should().Equal(_files.Saved);
         (await _db.Proposals.CountAsync()).Should().Be(0);
+    }
+
+    [Test]
+    public async Task Create_WithoutDeadline_DefaultsToTwoWeeksFromNow()
+    {
+        var proposal = await CreateAsync();
+
+        proposal.ResponseDeadline.Should().BeCloseTo(
+            DateTime.UtcNow.AddDays(ProposalPolicy.DefaultResponseDeadlineDays), TimeSpan.FromMinutes(1));
+    }
+
+    [Test]
+    public async Task Create_WithoutDeadline_NeverGoesBeyondTheEndOfTheWindow()
+    {
+        var dto = ValidDto();
+        dto.WindowStart = Today.AddDays(1);
+        dto.WindowEnd = Today.AddDays(3);
+
+        var proposal = await CreateAsync(dto);
+
+        DateOnly.FromDateTime(proposal.ResponseDeadline).Should().Be(dto.WindowEnd);
+    }
+
+    [Test]
+    public async Task Create_KeepsAnExplicitDeadline()
+    {
+        var dto = ValidDto();
+        var wanted = DateTime.UtcNow.AddDays(5);
+        dto.ResponseDeadline = wanted;
+
+        var proposal = await CreateAsync(dto);
+
+        proposal.ResponseDeadline.Should().BeCloseTo(wanted, TimeSpan.FromSeconds(1));
+    }
+
+    // ---- Deadline ----
+
+    private async Task PassTheDeadlineAsync(string proposalId, int daysAgo = 1)
+    {
+        var entity = await _db.Proposals.SingleAsync(p => p.Id == proposalId);
+        entity.ResponseDeadline = DateTime.UtcNow.AddDays(-daysAgo);
+        await _db.SaveChangesAsync();
+    }
+
+    [Test]
+    public async Task AfterTheDeadline_ParticipantsCannotAnswerAnymore()
+    {
+        var created = await CreateAsync();
+        await _service.SetInterestAsync(created.Id, _friend.Id, true);
+        await PassTheDeadlineAsync(created.Id);
+
+        var newcomer = new User { Name = "Paul" };
+        _db.Users.Add(newcomer);
+        await _db.SaveChangesAsync();
+
+        (await _service.SetInterestAsync(created.Id, newcomer.Id, true)).IsSuccess.Should().BeFalse();
+        (await _service.SubmitAvailabilitiesAsync(created.Id, _friend.Id, [Day(created.WindowStart)])).IsSuccess.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task AfterTheDeadline_TheOrganizerCanStillAnswer()
+    {
+        var created = await CreateAsync();
+        await PassTheDeadlineAsync(created.Id);
+
+        var result = await _service.SubmitAvailabilitiesAsync(created.Id, _organizer.Id, [Day(created.WindowStart)]);
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+    }
+
+    // ---- Expiration ----
+
+    [Test]
+    public async Task ExpireOverdue_ClosesOnlyProposalsPastTheGracePeriod()
+    {
+        var recent = await CreateAsync();
+        var overdue = await CreateAsync();
+        var stillOpen = await CreateAsync();
+        await PassTheDeadlineAsync(recent.Id, ProposalPolicy.OrganizerGraceDays - 1);
+        await PassTheDeadlineAsync(overdue.Id, ProposalPolicy.OrganizerGraceDays + 1);
+
+        var count = await _service.ExpireOverdueProposalsAsync();
+
+        count.Should().Be(1);
+        (await _db.Proposals.SingleAsync(p => p.Id == overdue.Id)).Status.Should().Be(ProposalStatus.Expired);
+        (await _db.Proposals.SingleAsync(p => p.Id == recent.Id)).Status.Should().Be(ProposalStatus.Open);
+        (await _db.Proposals.SingleAsync(p => p.Id == stillOpen.Id)).Status.Should().Be(ProposalStatus.Open);
+    }
+
+    [Test]
+    public async Task ExpireOverdue_IgnoresProposalsThatAreNotOpen()
+    {
+        var created = await CreateAsync();
+        await PassTheDeadlineAsync(created.Id, ProposalPolicy.OrganizerGraceDays + 1);
+        var entity = await _db.Proposals.SingleAsync();
+        entity.Status = ProposalStatus.Canceled;
+        await _db.SaveChangesAsync();
+
+        (await _service.ExpireOverdueProposalsAsync()).Should().Be(0);
+        (await _db.Proposals.SingleAsync()).Status.Should().Be(ProposalStatus.Canceled);
+    }
+
+    [Test]
+    public async Task PurgeExpired_DeletesOldExpiredProposalsWithTheirImagesAndFiles()
+    {
+        var dto = ValidDto();
+        dto.Images = [Upload("a.webp")];
+        var old = await CreateAsync(dto);
+        var recent = await CreateAsync();
+
+        var oldEntity = await _db.Proposals.SingleAsync(p => p.Id == old.Id);
+        oldEntity.Status = ProposalStatus.Expired;
+        oldEntity.UpdatedAt = DateTime.UtcNow.AddDays(-(ProposalPolicy.ExpiredRetentionDays + 1));
+        var recentEntity = await _db.Proposals.SingleAsync(p => p.Id == recent.Id);
+        recentEntity.Status = ProposalStatus.Expired;
+        recentEntity.UpdatedAt = DateTime.UtcNow.AddDays(-1);
+        await _db.SaveChangesAsync();
+
+        var count = await _service.PurgeExpiredProposalsAsync();
+
+        count.Should().Be(1);
+        (await _db.Proposals.Select(p => p.Id).ToListAsync()).Should().Equal(recent.Id);
+        (await _db.Images.CountAsync()).Should().Be(0);
+        _files.Deleted.Should().BeEquivalentTo(_files.Saved);
     }
 
     // ---- Interest ----

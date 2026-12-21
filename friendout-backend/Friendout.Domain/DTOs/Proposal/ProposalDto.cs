@@ -25,8 +25,8 @@ public class ProposalDto
     /// <summary>Last day (inclusive) on which people can say they are available.</summary>
     public DateOnly WindowEnd { get; set; }
 
-    /// <summary>Optional moment (UTC) after which no more answers are expected.</summary>
-    public DateTime? ResponseDeadline { get; set; }
+    /// <summary>Moment (UTC) after which participants can no longer answer (the organizer still can, for a while).</summary>
+    public DateTime ResponseDeadline { get; set; }
 
     /// <summary>Where the proposal stands in its lifecycle.</summary>
     public ProposalStatus Status { get; set; }

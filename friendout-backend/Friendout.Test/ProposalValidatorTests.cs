@@ -58,7 +58,7 @@ public class ProposalValidatorTests
     {
         var input = ValidInput();
         input.WindowStart = default;
-        ProposalValidator.ValidateForCreation(input, Now).Should().Contain("invalide");
+        ProposalValidator.ValidateForCreation(input, Now).Should().Be("proposal.error_window_invalid");
     }
 
     [Test]
@@ -117,6 +117,29 @@ public class ProposalValidatorTests
 
         input.ResponseDeadline = new DateTime(2027, 1, 18, 8, 0, 0, DateTimeKind.Utc);
         ProposalValidator.ValidateForCreation(input, Now).Should().NotBeNull();
+    }
+
+    [Test]
+    public void ValidateForCreation_RejectsADeadlineBeyondTheMaximumLifetime()
+    {
+        var input = ValidInput();
+        input.WindowEnd = new DateOnly(2027, 2, 10);
+
+        input.ResponseDeadline = Now.AddDays(ProposalPolicy.MaxResponseDeadlineDays);
+        ProposalValidator.ValidateForCreation(input, Now).Should().BeNull();
+
+        input.ResponseDeadline = Now.AddDays(ProposalPolicy.MaxResponseDeadlineDays).AddMinutes(1);
+        ProposalValidator.ValidateForCreation(input, Now).Should().Be("proposal.error_deadline_too_far");
+    }
+
+    [Test]
+    public void ValidateForCreation_RejectsAWindowThatEndsInThePast()
+    {
+        var input = ValidInput();
+        input.WindowStart = new DateOnly(2026, 12, 10);
+        input.WindowEnd = new DateOnly(2026, 12, 15);
+
+        ProposalValidator.ValidateForCreation(input, Now).Should().Be("proposal.error_window_end_past");
     }
 
     [Test]

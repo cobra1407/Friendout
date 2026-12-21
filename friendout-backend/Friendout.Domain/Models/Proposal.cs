@@ -38,11 +38,13 @@ public class Proposal
     public DateOnly WindowEnd { get; set; }
 
     /// <summary>
-    /// Optional moment (UTC) after which no more answers are expected. <c>null</c> means no deadline.
-    /// It is a nudge for participants and a signal for the organizer, not a lock.
+    /// Moment (UTC) after which participants can no longer answer. Always set: given by the organizer
+    /// or defaulted by the service (see <c>ProposalPolicy</c>). The organizer can still answer and confirm
+    /// a date during the grace period that follows, until the proposal expires.
     /// </summary>
+    [Required]
     [Column("response_deadline", TypeName = "datetime(3)")]
-    public DateTime? ResponseDeadline { get; set; }
+    public DateTime ResponseDeadline { get; set; }
 
     /// <summary>Where the proposal stands in its lifecycle.</summary>
     [Required]

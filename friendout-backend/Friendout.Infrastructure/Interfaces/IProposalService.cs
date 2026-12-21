@@ -63,4 +63,18 @@ public interface IProposalService
     /// <param name="days">The days (and parts of days) the user is available.</param>
     /// <returns>The proposal as seen by the user, or a failure if validation fails or the user is not interested.</returns>
     Task<ServiceResult<ProposalDto>> SubmitAvailabilitiesAsync(string proposalId, string userId, List<ProposalAvailabilityDayDto> days);
+
+    /// <summary>
+    /// Marks as expired the open proposals whose deadline passed more than the organizer's grace
+    /// period ago. Called by a scheduled job.
+    /// </summary>
+    /// <returns>The number of proposals that expired.</returns>
+    Task<int> ExpireOverdueProposalsAsync();
+
+    /// <summary>
+    /// Permanently deletes the proposals that have been expired for longer than the retention period,
+    /// with their images (rows and files) and place. Called by a scheduled job.
+    /// </summary>
+    /// <returns>The number of proposals deleted.</returns>
+    Task<int> PurgeExpiredProposalsAsync();
 }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Friendout.Domain.Constants;
 using Friendout.Domain.DTOs.Proposal;
 using Friendout.Domain.Enums;
 using static Friendout.Domain.Constants.ValidationLimits;
@@ -39,11 +40,16 @@ public static class ProposalValidator
         // One day of tolerance: "today" is computed in UTC, and the user may already be in the
         // next day (or still in the previous one) depending on their time zone.
         var today = DateOnly.FromDateTime(nowUtc);
+        if (input.WindowEnd < today)
+            return "La periode ne peut pas se terminer dans le passe.";
         if (input.WindowStart < today.AddDays(-1))
             return "La periode ne peut pas commencer dans le passe.";
 
         if (input.ResponseDeadline.HasValue && ToUtc(input.ResponseDeadline.Value) < nowUtc - PastDeadlineTolerance)
             return "L'echeance de reponse ne peut pas etre dans le passe.";
+
+        if (input.ResponseDeadline.HasValue && ToUtc(input.ResponseDeadline.Value) > nowUtc.AddDays(ProposalPolicy.MaxResponseDeadlineDays))
+            return $"L'echeance de reponse ne peut pas depasser {ProposalPolicy.MaxResponseDeadlineDays} jours.";
 
         if (input.Images.Count > MaxProposalImages)
             return $"Une proposition est limitee a {MaxProposalImages} images.";
