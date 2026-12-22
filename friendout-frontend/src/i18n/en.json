@@ -252,6 +252,9 @@
         "CreateActivities": "Create activities",
         "UpdateActivities": "Edit my activities",
         "ReadEquipmentLists": "Read my equipment lists",
+        "ReadProposals": "Read proposals",
+        "CreateProposals": "Create proposals",
+        "AnswerProposals": "Answer proposals (interest and availabilities)",
         "WriteEquipmentLists": "Create and edit my equipment lists",
         "JoinActivities": "Manage my participation"
       },
@@ -672,6 +675,36 @@
       "request_denied": "Request denied",
       "request_error": "Error processing request"
     }
+  },
+  "proposal": {
+    "error_generic": "Something went wrong. Please try again in a moment.",
+    "error_not_found": "Proposal not found.",
+    "error_not_organizer": "Only the organizer can do this.",
+    "error_closed": "This proposal no longer accepts answers.",
+    "error_deadline_passed": "The response deadline has passed.",
+    "error_organizer_cannot_decline": "The organizer always takes part in their own proposal.",
+    "error_not_interested": "Say you are interested first.",
+    "error_image_invalid": "One of the images is invalid.",
+    "error_too_many_images": "5 images at most.",
+    "error_title_invalid": "The title is required (191 characters at most).",
+    "error_description_required": "The description is required.",
+    "error_window_invalid": "The period is invalid.",
+    "error_window_order": "The end of the period must be after its start.",
+    "error_window_too_long": "The period cannot exceed 60 days.",
+    "error_window_start_past": "The period cannot start in the past.",
+    "error_window_end_past": "The period cannot end in the past.",
+    "error_deadline_past": "The deadline cannot be in the past.",
+    "error_deadline_too_far": "The deadline cannot be more than 30 days away.",
+    "error_deadline_after_window": "The deadline must be before the end of the period.",
+    "error_link_too_long": "The link is too long (500 characters at most).",
+    "error_link_protocol": "The link must start with http:// or https://.",
+    "error_localisation_too_long": "The location is too long.",
+    "error_channel_name_too_long": "The channel name is too long.",
+    "error_localisation_single_type": "Only one type of location is allowed.",
+    "error_too_many_days": "Too many days in the answer.",
+    "error_duplicate_day": "A day can only appear once.",
+    "error_day_outside_window": "A day is outside the period.",
+    "error_day_part_invalid": "The part of the day is invalid."
   },
   "error": {
     "rate_limit": {

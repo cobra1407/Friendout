@@ -255,6 +255,9 @@
         "UpdateActivities": "Modifier mes activités",
         "JoinActivities": "Gérer mes participations",
         "ReadEquipmentLists": "Lire mes listes d'équipement",
+        "ReadProposals": "Lire les propositions",
+        "CreateProposals": "Créer des propositions",
+        "AnswerProposals": "Répondre aux propositions (intérêt et disponibilités)",
         "WriteEquipmentLists": "Créer et modifier mes listes d'équipement"
       },
       "lifetime_label": "Expiration",
@@ -674,6 +677,36 @@
       "request_denied": "Demande refusée",
       "request_error": "Erreur lors du traitement de la demande"
     }
+  },
+  "proposal": {
+    "error_generic": "Une erreur est survenue. Réessaie dans un instant.",
+    "error_not_found": "Proposition introuvable.",
+    "error_not_organizer": "Seul l'organisateur peut faire cela.",
+    "error_closed": "Cette proposition n'accepte plus de réponses.",
+    "error_deadline_passed": "L'échéance de réponse est dépassée.",
+    "error_organizer_cannot_decline": "L'organisateur participe forcément à sa proposition.",
+    "error_not_interested": "Indique d'abord que tu es intéressé.",
+    "error_image_invalid": "Une des images est invalide.",
+    "error_too_many_images": "Maximum 5 images.",
+    "error_title_invalid": "Le titre est obligatoire (191 caractères maximum).",
+    "error_description_required": "La description est obligatoire.",
+    "error_window_invalid": "La période est invalide.",
+    "error_window_order": "La fin de la période doit être après le début.",
+    "error_window_too_long": "La période ne peut pas dépasser 60 jours.",
+    "error_window_start_past": "La période ne peut pas commencer dans le passé.",
+    "error_window_end_past": "La période ne peut pas se terminer dans le passé.",
+    "error_deadline_past": "L'échéance ne peut pas être dans le passé.",
+    "error_deadline_too_far": "L'échéance ne peut pas dépasser 30 jours.",
+    "error_deadline_after_window": "L'échéance doit être avant la fin de la période.",
+    "error_link_too_long": "Le lien est trop long (500 caractères maximum).",
+    "error_link_protocol": "Le lien doit commencer par http:// ou https://.",
+    "error_localisation_too_long": "Le lieu est trop long.",
+    "error_channel_name_too_long": "Le nom du salon est trop long.",
+    "error_localisation_single_type": "Un seul type de lieu est autorisé.",
+    "error_too_many_days": "Trop de jours dans la réponse.",
+    "error_duplicate_day": "Un jour ne peut apparaître qu'une seule fois.",
+    "error_day_outside_window": "Un jour est en dehors de la période.",
+    "error_day_part_invalid": "Le moment de la journée est invalide."
   },
   "error": {
     "rate_limit": {
