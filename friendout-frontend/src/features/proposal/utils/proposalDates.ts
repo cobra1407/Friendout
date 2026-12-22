@@ -1,5 +1,5 @@
 import { addDays, format, parse } from "date-fns";
-import { getLocale } from "@/i18n";
+import { getLocale, getTranslation } from "@/i18n";
 import { DayPart, type DayPartFlags } from "@/features/proposal/types/proposal.type";
 
 const DATE_ONLY_FORMAT = "yyyy-MM-dd";
@@ -13,6 +13,18 @@ export const fromDateOnly = (value: string): Date => parse(value, DATE_ONLY_FORM
 /** A yyyy-MM-dd day in the current language, short ('12 janv. 2027'). */
 export const formatDay = (value: string): string =>
     fromDateOnly(value).toLocaleDateString(getLocale(), { day: "numeric", month: "short", year: "numeric" });
+
+/** A yyyy-MM-dd day with its weekday ('sam. 12 janv.'). */
+export const formatDayWithWeekday = (value: string): string =>
+    fromDateOnly(value).toLocaleDateString(getLocale(), { weekday: "short", day: "numeric", month: "short" });
+
+/** A set of day parts as text ('Toute la journée', 'Matin, Soir'...). */
+export const dayPartsLabel = (flags: DayPartFlags): string => {
+    if (flags === DayPart.WholeDay) return getTranslation("proposal.part_whole_day");
+    return partsOf(flags)
+        .map((part) => getTranslation(`proposal.part_${part.toLowerCase()}`))
+        .join(", ");
+};
 
 /** A moment (ISO string) as a short local date and time. */
 export const formatDeadline = (value: string): string =>
