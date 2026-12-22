@@ -14,9 +14,8 @@ public class CreateProposalRequest
     [Required, MaxLength(ValidationLimits.MaxNameLength)]
     public string Title { get; set; } = null!;
 
-    /// <summary>Description of the proposed activity.</summary>
-    [Required]
-    public string Description { get; set; } = null!;
+    /// <summary>Optional description of the proposed activity.</summary>
+    public string? Description { get; set; }
 
     /// <summary>First day (inclusive) on which people can say they are available (yyyy-MM-dd).</summary>
     [Required]

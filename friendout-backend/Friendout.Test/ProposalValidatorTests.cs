@@ -46,11 +46,11 @@ public class ProposalValidatorTests
     }
 
     [Test]
-    public void Validate_RejectsMissingDescription()
+    public void Validate_AcceptsAnEmptyDescription()
     {
         var input = ValidInput();
         input.Description = "";
-        ProposalValidator.ValidateForCreation(input, Now).Should().NotBeNull();
+        ProposalValidator.ValidateForCreation(input, Now).Should().BeNull();
     }
 
     [Test]

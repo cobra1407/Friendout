@@ -19,7 +19,7 @@ public static class ProposalMapper
         => new()
         {
             Title = request.Title,
-            Description = request.Description,
+            Description = request.Description ?? string.Empty,
             WindowStart = request.WindowStart,
             WindowEnd = request.WindowEnd,
             ResponseDeadline = request.ResponseDeadline,

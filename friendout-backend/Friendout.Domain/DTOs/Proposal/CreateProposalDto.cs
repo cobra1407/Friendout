@@ -13,9 +13,8 @@ public class CreateProposalDto : IProposalInput
     [Required, MaxLength(ValidationLimits.MaxNameLength)]
     public string Title { get; set; } = null!;
 
-    /// <summary>The description of the proposed activity.</summary>
-    [Required]
-    public string Description { get; set; } = null!;
+    /// <summary>The description of the proposed activity. Optional: empty when the organizer gave none.</summary>
+    public string Description { get; set; } = string.Empty;
 
     /// <summary>First day (inclusive) on which people can say they are available.</summary>
     [Required]

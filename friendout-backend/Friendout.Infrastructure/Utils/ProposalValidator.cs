@@ -68,8 +68,7 @@ public static class ProposalValidator
     {
         if (string.IsNullOrWhiteSpace(input.Title) || input.Title.Trim().Length > MaxNameLength)
             return "proposal.error_title_invalid";
-        if (string.IsNullOrWhiteSpace(input.Description))
-            return "proposal.error_description_required";
+        // The description is optional: a title and a period are enough to ask "who is in?".
 
         if (input.WindowStart == default || input.WindowEnd == default)
             return "proposal.error_window_invalid";
