@@ -1,4 +1,5 @@
 import { addDays, format, parse } from "date-fns";
+import { getLocale } from "@/i18n";
 import { DayPart, type DayPartFlags } from "@/features/proposal/types/proposal.type";
 
 const DATE_ONLY_FORMAT = "yyyy-MM-dd";
@@ -8,6 +9,14 @@ export const toDateOnly = (date: Date): string => format(date, DATE_ONLY_FORMAT)
 
 /** Reads a yyyy-MM-dd string as that day at local midnight (never shifted by the time zone). */
 export const fromDateOnly = (value: string): Date => parse(value, DATE_ONLY_FORMAT, new Date());
+
+/** A yyyy-MM-dd day in the current language, short ('12 janv. 2027'). */
+export const formatDay = (value: string): string =>
+    fromDateOnly(value).toLocaleDateString(getLocale(), { day: "numeric", month: "short", year: "numeric" });
+
+/** A moment (ISO string) as a short local date and time. */
+export const formatDeadline = (value: string): string =>
+    new Date(value).toLocaleString(getLocale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 /** Every day from start to end, both included, as yyyy-MM-dd strings. */
 export const eachDay = (start: string, end: string): string[] => {

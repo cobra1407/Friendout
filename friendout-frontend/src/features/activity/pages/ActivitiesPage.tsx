@@ -13,6 +13,7 @@ import { useAuth } from "@/features/auth/hooks/useAuth";
 import type { ActivityFilter, TimeFilter } from "@/features/activity/types/activityFilter.type";
 import { useRealtimeActivitiesFeed } from "@/features/realtime/hooks/useRealtimeActivitiesFeed";
 import EmptyActivity from "../components/EmptyActivity";
+import { ActivityProposalTabs } from "@/features/proposal/components/ActivityProposalTabs";
 
 const TAKE = 12;
 
@@ -133,6 +134,8 @@ export const ActivitiesPage = () => {
         <ActivityLayout
             header={<Header onCreateActivity={() => navigate("/activities/createActivity")} onLogout={handleLogout} />}
         >
+            <ActivityProposalTabs active="activities" />
+
             <ActivityToolbar
                 search={search}
                 filter={{ timeFilter, onlyOwnActivity: onlyMine }}
