@@ -42,11 +42,14 @@ const isWeekend = (date: Date) => [0, 6].includes(getDay(date));
 export function AvailabilityPicker({ proposal, isSaving, onSubmit }: AvailabilityPickerProps) {
     const dateLocale = getLang() === "fr" ? fr : enUS;
 
-    // Days already behind us cannot be chosen, nor can days outside the window.
+    // Days already behind us cannot be chosen, nor can days outside the window or ruled out
+    // by the organizer.
     const days = useMemo(() => {
         const today = toDateOnly(startOfDay(new Date()));
-        return eachDay(proposal.windowStart, proposal.windowEnd).filter((day) => day >= today);
-    }, [proposal.windowStart, proposal.windowEnd]);
+        return eachDay(proposal.windowStart, proposal.windowEnd).filter(
+            (day) => day >= today && !proposal.excludedDays.includes(day),
+        );
+    }, [proposal.windowStart, proposal.windowEnd, proposal.excludedDays]);
 
     const weekendDays = days.filter((day) => isWeekend(fromDateOnly(day)));
     const weekdayDays = days.filter((day) => !isWeekend(fromDateOnly(day)));
@@ -141,7 +144,7 @@ export function AvailabilityPicker({ proposal, isSaving, onSubmit }: Availabilit
                         // Everything outside the days that can be chosen is greyed out.
                         disabled={(date) => {
                             const day = toDateOnly(date);
-                            return day < firstDay || day > lastDay;
+                            return day < firstDay || day > lastDay || proposal.excludedDays.includes(day);
                         }}
                         defaultMonth={firstDate}
                         startMonth={firstDate}

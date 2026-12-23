@@ -14,6 +14,8 @@ export interface CreateProposalPayload {
     description: string;
     windowStart: string;
     windowEnd: string;
+    /** Days of the window to rule out, yyyy-MM-dd. */
+    excludedDays?: string[];
     /** Optional: the API defaults to two weeks from now (never after the end of the window). */
     responseDeadline?: Date;
     linkUrl?: string;
@@ -37,6 +39,7 @@ const mapProposalFromApi = (proposal: ApiProposal): Proposal => ({
     ...proposal,
     localisation: pickLocalisation(proposal) ?? null,
     images: proposal.images ?? [],
+    excludedDays: proposal.excludedDays ?? [],
     participants: proposal.participants ?? [],
     myAvailabilities: (proposal.myAvailabilities ?? []).map((day) => ({
         date: day.date,
@@ -65,6 +68,8 @@ const buildProposalFormData = (payload: CreateProposalPayload): FormData => {
     formData.append("Description", payload.description.trim());
     formData.append("WindowStart", payload.windowStart);
     formData.append("WindowEnd", payload.windowEnd);
+    // The same field name repeated: the API reads it as a list.
+    payload.excludedDays?.forEach((day) => formData.append("ExcludedDays", day));
 
     if (payload.responseDeadline) formData.append("ResponseDeadline", payload.responseDeadline.toISOString());
     if (payload.linkUrl?.trim()) formData.append("LinkUrl", payload.linkUrl.trim());

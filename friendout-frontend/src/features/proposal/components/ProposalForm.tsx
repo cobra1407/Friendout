@@ -1,8 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { addDays, addMonths, differenceInCalendarDays, endOfDay, endOfMonth, format, startOfDay, startOfMonth } from "date-fns";
+import {
+    addDays,
+    addMonths,
+    differenceInCalendarDays,
+    eachDayOfInterval,
+    endOfDay,
+    endOfMonth,
+    format,
+    isSameDay,
+    startOfDay,
+    startOfMonth,
+} from "date-fns";
 import { enUS, fr } from "date-fns/locale";
-import type { DateRange } from "react-day-picker";
 import { CalendarIcon, Plus, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 
@@ -22,29 +32,27 @@ import { PROPOSAL_LIMITS } from "@/features/proposal/utils/proposalLimits";
 import { toDateOnly } from "@/features/proposal/utils/proposalDates";
 import { getLang, getTranslation } from "@/i18n";
 
-type PeriodChoice = "next7" | "next14" | "month" | "nextMonth" | "custom";
-type FieldName = "title" | "window" | "deadline" | "link";
+type QuickPeriod = "next7" | "next14" | "month" | "nextMonth";
+type FieldName = "title" | "days" | "deadline" | "link";
 type Errors = Partial<Record<FieldName, string>>;
 
-const PERIOD_LABELS: Record<PeriodChoice, string> = {
+const PERIOD_LABELS: Record<QuickPeriod, string> = {
     next7: "proposal.period_next7",
     next14: "proposal.period_next14",
     month: "proposal.period_month",
     nextMonth: "proposal.period_next_month",
-    custom: "proposal.period_custom",
 };
 
-/** The window of days a quick choice stands for ("custom" is chosen by hand). */
-const windowOf = (choice: PeriodChoice, today: Date): DateRange | undefined => {
+/** Every day a quick choice stands for. The user then adds or removes days one by one. */
+const daysOf = (choice: QuickPeriod, today: Date): Date[] => {
     switch (choice) {
-        case "next7": return { from: today, to: addDays(today, 6) };
-        case "next14": return { from: today, to: addDays(today, 13) };
-        case "month": return { from: today, to: endOfMonth(today) };
+        case "next7": return eachDayOfInterval({ start: today, end: addDays(today, 6) });
+        case "next14": return eachDayOfInterval({ start: today, end: addDays(today, 13) });
+        case "month": return eachDayOfInterval({ start: today, end: endOfMonth(today) });
         case "nextMonth": {
             const first = startOfMonth(addMonths(today, 1));
-            return { from: first, to: endOfMonth(first) };
+            return eachDayOfInterval({ start: first, end: endOfMonth(first) });
         }
-        default: return undefined;
     }
 };
 
@@ -57,13 +65,13 @@ export default function ProposalForm() {
 
     // "This month" makes no sense in the last days of the month.
     const monthIsUsable = differenceInCalendarDays(endOfMonth(today), today) + 1 >= 7;
-    const choices: PeriodChoice[] = [
-        "next7", "next14", ...(monthIsUsable ? (["month"] as const) : []), "nextMonth", "custom",
-    ];
+    const quickPeriods: QuickPeriod[] = ["next7", "next14", ...(monthIsUsable ? (["month"] as const) : []), "nextMonth"];
 
     const [title, setTitle] = useState("");
-    const [period, setPeriod] = useState<PeriodChoice>(monthIsUsable ? "month" : "next14");
-    const [customRange, setCustomRange] = useState<DateRange | undefined>();
+    const [selectedDays, setSelectedDays] = useState<Date[]>(() => daysOf(monthIsUsable ? "month" : "next14", today));
+    const [month, setMonth] = useState<Date>(today);
+    // First day of a period being chosen: the next tap on a day completes the period.
+    const [anchor, setAnchor] = useState<Date | null>(null);
     const [showDetails, setShowDetails] = useState(false);
     const [description, setDescription] = useState("");
     const [deadline, setDeadline] = useState<Date | undefined>();
@@ -72,7 +80,17 @@ export default function ProposalForm() {
     const [images, setImages] = useState<File[]>([]);
     const [errors, setErrors] = useState<Errors>({});
 
-    const range = period === "custom" ? customRange : windowOf(period, today);
+    // The window runs from the first to the last chosen day; the days in between that were not
+    // chosen are the excluded ones. This is what the API stores.
+    const sortedDays = useMemo(() => [...selectedDays].sort((a, b) => a.getTime() - b.getTime()), [selectedDays]);
+    const from = sortedDays[0];
+    const to = sortedDays[sortedDays.length - 1];
+    const excludedDays = useMemo(
+        () => from && to
+            ? eachDayOfInterval({ start: from, end: to }).filter((day) => !sortedDays.some((d) => isSameDay(d, day)))
+            : [],
+        [from, to, sortedDays],
+    );
 
     // Object URLs for the previews, released when the list changes or the form closes.
     const previews = useMemo(() => images.map((file) => URL.createObjectURL(file)), [images]);
@@ -80,6 +98,40 @@ export default function ProposalForm() {
 
     const clearError = (field: FieldName) => setErrors((current) => ({ ...current, [field]: undefined }));
     const formatDay = (date: Date) => format(date, "PPP", { locale: dateLocale });
+
+    const pickQuickPeriod = (choice: QuickPeriod) => {
+        const days = daysOf(choice, today);
+        setSelectedDays(days);
+        setAnchor(null);
+        setMonth(days[0]);
+        clearError("days");
+    };
+
+    // One calendar for both gestures:
+    // - tap a day that is not selected, then another day: the whole period between them is selected;
+    // - tap a selected day: it is removed ("all week except Tuesday").
+    const handleDayClick = (day: Date) => {
+        clearError("days");
+
+        if (anchor) {
+            setAnchor(null);
+            // Tapping the first day again cancels the period and keeps that single day.
+            if (isSameDay(anchor, day)) return;
+
+            const [start, end] = anchor < day ? [anchor, day] : [day, anchor];
+            const period = eachDayOfInterval({ start, end }).filter((d) => d >= today);
+            setSelectedDays((current) => [...current, ...period.filter((d) => !current.some((c) => isSameDay(c, d)))]);
+            return;
+        }
+
+        if (selectedDays.some((d) => isSameDay(d, day))) {
+            setSelectedDays((current) => current.filter((d) => !isSameDay(d, day)));
+            return;
+        }
+
+        setSelectedDays((current) => [...current, day]);
+        setAnchor(day);
+    };
 
     const addImages = (event: React.ChangeEvent<HTMLInputElement>) => {
         const picked = Array.from(event.target.files ?? []);
@@ -97,16 +149,16 @@ export default function ProposalForm() {
 
         if (title.trim().length === 0) found.title = getTranslation("proposal.error_title_invalid");
 
-        if (!range?.from || !range?.to) {
-            found.window = getTranslation("proposal.error_window_invalid");
-        } else if (differenceInCalendarDays(range.to, range.from) + 1 > PROPOSAL_LIMITS.maxWindowDays) {
-            found.window = getTranslation("proposal.error_window_too_long");
+        if (!from || !to) {
+            found.days = getTranslation("proposal.error_window_invalid");
+        } else if (differenceInCalendarDays(to, from) + 1 > PROPOSAL_LIMITS.maxWindowDays) {
+            found.days = getTranslation("proposal.error_window_too_long");
         }
 
         if (deadline && differenceInCalendarDays(deadline, today) > PROPOSAL_LIMITS.maxDeadlineDays) {
             found.deadline = getTranslation("proposal.error_deadline_too_far");
         }
-        if (deadline && range?.to && deadline > endOfDay(range.to)) {
+        if (deadline && to && deadline > endOfDay(to)) {
             found.deadline = getTranslation("proposal.error_deadline_after_window");
         }
 
@@ -124,14 +176,15 @@ export default function ProposalForm() {
         setErrors(found);
         // An error in a hidden field would otherwise block the submit without a visible reason.
         if (found.deadline || found.link) setShowDetails(true);
-        if (Object.keys(found).length > 0 || !range?.from || !range?.to) return;
+        if (Object.keys(found).length > 0 || !from || !to) return;
 
         try {
             const proposal = await createProposal.mutateAsync({
                 title,
                 description,
-                windowStart: toDateOnly(range.from),
-                windowEnd: toDateOnly(range.to),
+                windowStart: toDateOnly(from),
+                windowEnd: toDateOnly(to),
+                excludedDays: excludedDays.map(toDateOnly),
                 // The chosen day counts until its end.
                 responseDeadline: deadline ? endOfDay(deadline) : undefined,
                 linkUrl,
@@ -168,38 +221,60 @@ export default function ProposalForm() {
                         <div className="space-y-2">
                             <Label className="text-muted-foreground">{getTranslation("proposal.form_when")}</Label>
                             <div className="flex flex-wrap gap-2">
-                                {choices.map((choice) => (
+                                {quickPeriods.map((choice) => (
                                     <Button
                                         key={choice}
                                         type="button"
                                         size="sm"
-                                        variant={period === choice ? "default" : "outline"}
+                                        variant="outline"
                                         className="rounded-full cursor-pointer"
-                                        onClick={() => { setPeriod(choice); clearError("window"); }}
+                                        onClick={() => pickQuickPeriod(choice)}
                                     >
                                         {getTranslation(PERIOD_LABELS[choice])}
                                     </Button>
                                 ))}
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="ghost"
+                                    className="rounded-full cursor-pointer"
+                                    onClick={() => { setSelectedDays([]); setAnchor(null); clearError("days"); }}
+                                >
+                                    {getTranslation("proposal.form_clear_days")}
+                                </Button>
                             </div>
 
-                            {period === "custom" && (
-                                <div className="flex justify-center rounded-lg border">
-                                    <Calendar
-                                        mode="range"
-                                        selected={customRange}
-                                        onSelect={(value) => { setCustomRange(value); clearError("window"); }}
-                                        locale={dateLocale}
-                                        disabled={(d) => d < today}
-                                    />
-                                </div>
-                            )}
+                            <div className={`flex justify-center rounded-lg border ${errors.days ? "border-destructive" : ""}`}>
+                                <Calendar
+                                    mode="multiple"
+                                    selected={selectedDays}
+                                    // The taps are handled by onDayClick (periods and removals). onSelect must still be
+                                    // defined: without it DayPicker keeps its own internal selection and ignores `selected`.
+                                    onSelect={() => {}}
+                                    onDayClick={handleDayClick}
+                                    modifiers={{ anchor: anchor ? [anchor] : [] }}
+                                    modifiersClassNames={{ anchor: "[&>button]:ring-2 [&>button]:ring-inset [&>button]:ring-primary" }}
+                                    month={month}
+                                    onMonthChange={setMonth}
+                                    locale={dateLocale}
+                                    disabled={(d) => d < today}
+                                    startMonth={startOfMonth(today)}
+                                    showOutsideDays={false}
+                                />
+                            </div>
 
-                            {range?.from && range.to && (
-                                <p className="text-xs text-muted-foreground">
-                                    {getTranslation("proposal.window", { start: formatDay(range.from), end: formatDay(range.to) })}
-                                </p>
-                            )}
-                            <FieldError message={errors.window} />
+                            <p className="text-xs text-muted-foreground">
+                                {anchor
+                                    ? getTranslation("proposal.form_days_anchor")
+                                    : from && to
+                                    ? getTranslation("proposal.form_days_summary", {
+                                        count: sortedDays.length,
+                                        start: formatDay(from),
+                                        end: formatDay(to),
+                                    })
+                                    : getTranslation("proposal.form_days_hint")}
+                            </p>
+                            <FieldError message={errors.days} />
                         </div>
 
                         <Button type="submit" className="w-full h-11 text-base cursor-pointer" disabled={createProposal.isPending}>

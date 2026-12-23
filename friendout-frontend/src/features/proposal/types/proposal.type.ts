@@ -47,6 +47,8 @@ export interface Proposal {
     windowStart: string;
     /** Last day (yyyy-MM-dd) people can choose from. */
     windowEnd: string;
+    /** Days (yyyy-MM-dd) of the window that the organizer ruled out: nobody can pick them. */
+    excludedDays: string[];
     /** After this moment (UTC) only the organizer can still answer. */
     responseDeadline: string;
     status: ProposalStatus;
