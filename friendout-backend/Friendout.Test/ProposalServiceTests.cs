@@ -94,6 +94,25 @@ public class ProposalServiceTests
     }
 
     [Test]
+    public async Task Create_StoresTheExcludedDaysAndRefusesAnswersOnThem()
+    {
+        var dto = ValidDto();
+        var excluded = dto.WindowStart.AddDays(2);
+        dto.ExcludedDays = [excluded, excluded];
+
+        var proposal = await CreateAsync(dto);
+
+        proposal.ExcludedDays.Should().Equal(excluded);
+
+        var refused = await _service.SubmitAvailabilitiesAsync(proposal.Id, _organizer.Id, [Day(excluded)]);
+        refused.IsSuccess.Should().BeFalse();
+        refused.ErrorMessage.Should().Be("proposal.error_day_excluded");
+
+        var accepted = await _service.SubmitAvailabilitiesAsync(proposal.Id, _organizer.Id, [Day(dto.WindowStart)]);
+        accepted.IsSuccess.Should().BeTrue(accepted.ErrorMessage);
+    }
+
+    [Test]
     public async Task Create_StoresTheOptionalPlace()
     {
         var dto = ValidDto();

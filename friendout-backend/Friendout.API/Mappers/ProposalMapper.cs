@@ -22,6 +22,7 @@ public static class ProposalMapper
             Description = request.Description ?? string.Empty,
             WindowStart = request.WindowStart,
             WindowEnd = request.WindowEnd,
+            ExcludedDays = request.ExcludedDays ?? [],
             ResponseDeadline = request.ResponseDeadline,
             LinkUrl = request.LinkUrl,
             Address = request.Address,

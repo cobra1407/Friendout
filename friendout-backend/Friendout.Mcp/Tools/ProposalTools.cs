@@ -53,6 +53,9 @@ public partial class ProposalTools(IProposalService proposalService, McpWriteThr
         ["proposal.error_too_many_days"] = "Too many days in the answer.",
         ["proposal.error_duplicate_day"] = "A day can only appear once.",
         ["proposal.error_day_outside_window"] = "A day is outside the proposal's window.",
+        ["proposal.error_excluded_day_outside_window"] = "An excluded day is outside the window.",
+        ["proposal.error_all_days_excluded"] = "At least one day of the window must remain.",
+        ["proposal.error_day_excluded"] = "The organizer ruled this day out: it cannot be chosen.",
         ["proposal.error_day_part_invalid"] = "dayParts must be Morning, Afternoon, Evening, or a comma separated mix of them.",
         ["localisation.error_url_protocol"] = "The map link must be an http(s) URL and the virtual link an https URL of a trusted platform."
     };
@@ -111,7 +114,10 @@ public partial class ProposalTools(IProposalService proposalService, McpWriteThr
         [Description("Postal address.")] string? address = null,
         [Description("Google Maps link.")] string? mapLink = null,
         [Description("Invitation link for an online activity.")] string? virtualUrl = null,
-        [Description("Name of the online channel or room.")] string? channelName = null)
+        [Description("Name of the online channel or room.")] string? channelName = null,
+        [Description("Days inside the window to rule out, each formatted yyyy-MM-dd: for \"all of next week except " +
+                     "Tuesday\", give the window and list that Tuesday. Nobody can say they are available on these days. " +
+                     "Omit if there are none.")] List<string>? excludedDays = null)
     {
         var userId = GetUserId(user);
         writeThrottle.EnsureAllowed(userId);
@@ -122,6 +128,7 @@ public partial class ProposalTools(IProposalService proposalService, McpWriteThr
             Description = description.Trim(),
             WindowStart = ParseDay(windowStart, nameof(windowStart)),
             WindowEnd = ParseDay(windowEnd, nameof(windowEnd)),
+            ExcludedDays = (excludedDays ?? []).Select((day, i) => ParseDay(day, $"excludedDays[{i}]")).ToList(),
             ResponseDeadline = responseDeadline is null ? null : ParseDate(responseDeadline, nameof(responseDeadline)),
             LinkUrl = NullIfBlank(linkUrl),
             Address = NullIfBlank(address),

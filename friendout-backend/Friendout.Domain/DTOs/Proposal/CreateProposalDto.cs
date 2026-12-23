@@ -24,6 +24,9 @@ public class CreateProposalDto : IProposalInput
     [Required]
     public DateOnly WindowEnd { get; set; }
 
+    /// <summary>Days of the window the organizer rules out (e.g. "all week except Tuesday"). Each must be inside the window.</summary>
+    public List<DateOnly> ExcludedDays { get; set; } = new();
+
     /// <summary>Optional moment (UTC) after which no more answers are expected.</summary>
     public DateTime? ResponseDeadline { get; set; }
 

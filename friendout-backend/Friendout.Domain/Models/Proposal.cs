@@ -103,4 +103,7 @@ public class Proposal
 
     /// <summary>The pictures that illustrate the idea, in display order.</summary>
     public ICollection<ProposalImage> Images { get; set; } = new List<ProposalImage>();
+
+    /// <summary>The days of the window that the organizer ruled out.</summary>
+    public ICollection<ProposalExcludedDay> ExcludedDays { get; set; } = new List<ProposalExcludedDay>();
 }

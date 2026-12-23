@@ -25,6 +25,9 @@ public class ProposalDto
     /// <summary>Last day (inclusive) on which people can say they are available.</summary>
     public DateOnly WindowEnd { get; set; }
 
+    /// <summary>Days of the window that the organizer ruled out: nobody can pick them.</summary>
+    public List<DateOnly> ExcludedDays { get; set; } = new();
+
     /// <summary>Moment (UTC) after which participants can no longer answer (the organizer still can, for a while).</summary>
     public DateTime ResponseDeadline { get; set; }
 

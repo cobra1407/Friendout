@@ -23,7 +23,7 @@ namespace Friendout.Domain.Migrations
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     window_start = table.Column<DateOnly>(type: "date", nullable: false),
                     window_end = table.Column<DateOnly>(type: "date", nullable: false),
-                    response_deadline = table.Column<DateTime>(type: "datetime(3)", nullable: true),
+                    response_deadline = table.Column<DateTime>(type: "datetime(3)", nullable: false),
                     status = table.Column<string>(type: "varchar(32)", maxLength: 32, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     created_by = table.Column<string>(type: "varchar(191)", nullable: false)
@@ -56,6 +56,28 @@ namespace Friendout.Domain.Migrations
                         name: "FK_proposals_users_created_by",
                         column: x => x.created_by,
                         principalTable: "users",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                })
+                .Annotation("MySql:CharSet", "utf8mb4");
+
+            migrationBuilder.CreateTable(
+                name: "proposal_excluded_days",
+                columns: table => new
+                {
+                    id = table.Column<string>(type: "varchar(191)", nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    proposal_id = table.Column<string>(type: "varchar(191)", nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    date = table.Column<DateOnly>(type: "date", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_proposal_excluded_days", x => x.id);
+                    table.ForeignKey(
+                        name: "FK_proposal_excluded_days_proposals_proposal_id",
+                        column: x => x.proposal_id,
+                        principalTable: "proposals",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                 })
@@ -154,6 +176,12 @@ namespace Friendout.Domain.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_proposal_excluded_days_proposal_id_date",
+                table: "proposal_excluded_days",
+                columns: new[] { "proposal_id", "date" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_proposal_images_image_id",
                 table: "proposal_images",
                 column: "image_id");
@@ -206,6 +234,9 @@ namespace Friendout.Domain.Migrations
         {
             migrationBuilder.DropTable(
                 name: "proposal_availabilities");
+
+            migrationBuilder.DropTable(
+                name: "proposal_excluded_days");
 
             migrationBuilder.DropTable(
                 name: "proposal_images");

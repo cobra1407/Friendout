@@ -112,6 +112,9 @@ public class ProposalService : IProposalService
                 UpdatedAt = now
             };
 
+            foreach (var excludedDay in dto.ExcludedDays.Distinct())
+                proposal.ExcludedDays.Add(new ProposalExcludedDay { ProposalId = proposal.Id, Date = excludedDay });
+
             var localisation = BuildLocalisation(dto);
             if (localisation is not null)
             {
@@ -361,7 +364,13 @@ public class ProposalService : IProposalService
             if (IsDeadlinePassedFor(proposal, userId))
                 return ServiceResult<ProposalDto>.Failure(DeadlinePassedMessage);
 
-            var validationError = ProposalValidator.ValidateAvailabilities(proposal.WindowStart, proposal.WindowEnd, days);
+            var excludedDays = await _db.ProposalExcludedDays
+                .AsNoTracking()
+                .Where(e => e.ProposalId == proposalId)
+                .Select(e => e.Date)
+                .ToListAsync();
+
+            var validationError = ProposalValidator.ValidateAvailabilities(proposal.WindowStart, proposal.WindowEnd, days, excludedDays);
             if (validationError is not null)
                 return ServiceResult<ProposalDto>.Failure(validationError);
 
@@ -450,6 +459,7 @@ public class ProposalService : IProposalService
             Description = p.Description,
             WindowStart = p.WindowStart,
             WindowEnd = p.WindowEnd,
+            ExcludedDays = p.ExcludedDays.OrderBy(e => e.Date).Select(e => e.Date).ToList(),
             ResponseDeadline = p.ResponseDeadline,
             Status = p.Status,
             LinkUrl = p.LinkUrl,

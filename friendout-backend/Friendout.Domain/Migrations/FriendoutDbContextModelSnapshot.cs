@@ -724,7 +724,7 @@ namespace Friendout.Domain.Migrations
                         .HasColumnType("varchar(191)")
                         .HasColumnName("localisation_id");
 
-                    b.Property<DateTime?>("ResponseDeadline")
+                    b.Property<DateTime>("ResponseDeadline")
                         .HasColumnType("datetime(3)")
                         .HasColumnName("response_deadline");
 
@@ -789,6 +789,29 @@ namespace Friendout.Domain.Migrations
                         .IsUnique();
 
                     b.ToTable("proposal_availabilities");
+                });
+
+            modelBuilder.Entity("Friendout.Domain.Models.ProposalExcludedDay", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("varchar(191)")
+                        .HasColumnName("id");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("date");
+
+                    b.Property<string>("ProposalId")
+                        .IsRequired()
+                        .HasColumnType("varchar(191)")
+                        .HasColumnName("proposal_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProposalId", "Date")
+                        .IsUnique();
+
+                    b.ToTable("proposal_excluded_days");
                 });
 
             modelBuilder.Entity("Friendout.Domain.Models.ProposalImage", b =>
@@ -1380,6 +1403,17 @@ namespace Friendout.Domain.Migrations
                     b.Navigation("Interest");
                 });
 
+            modelBuilder.Entity("Friendout.Domain.Models.ProposalExcludedDay", b =>
+                {
+                    b.HasOne("Friendout.Domain.Models.Proposal", "Proposal")
+                        .WithMany("ExcludedDays")
+                        .HasForeignKey("ProposalId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Proposal");
+                });
+
             modelBuilder.Entity("Friendout.Domain.Models.ProposalImage", b =>
                 {
                     b.HasOne("Friendout.Domain.Models.Image", "Image")
@@ -1588,6 +1622,8 @@ namespace Friendout.Domain.Migrations
 
             modelBuilder.Entity("Friendout.Domain.Models.Proposal", b =>
                 {
+                    b.Navigation("ExcludedDays");
+
                     b.Navigation("Images");
 
                     b.Navigation("Interests");

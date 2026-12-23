@@ -9,6 +9,7 @@ public interface IProposalInput
     string Description { get; }
     DateOnly WindowStart { get; }
     DateOnly WindowEnd { get; }
+    List<DateOnly> ExcludedDays { get; }
     DateTime? ResponseDeadline { get; }
     string? LinkUrl { get; }
     string? Address { get; }

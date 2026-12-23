@@ -25,6 +25,9 @@ public class CreateProposalRequest
     [Required]
     public DateOnly WindowEnd { get; set; }
 
+    /// <summary>Optional days of the window to rule out (yyyy-MM-dd), sent as a repeated field.</summary>
+    public List<DateOnly>? ExcludedDays { get; set; }
+
     /// <summary>
     /// Optional moment after which participants can no longer answer. Defaults to two weeks from
     /// now (never after the end of the window); at most 30 days from now.

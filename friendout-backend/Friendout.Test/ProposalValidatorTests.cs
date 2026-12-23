@@ -54,6 +54,33 @@ public class ProposalValidatorTests
     }
 
     [Test]
+    public void Validate_ChecksTheExcludedDays()
+    {
+        var input = ValidInput();
+        input.ExcludedDays = [input.WindowStart.AddDays(1), input.WindowEnd];
+        ProposalValidator.ValidateForCreation(input, Now).Should().BeNull();
+
+        input.ExcludedDays = [input.WindowStart.AddDays(-1)];
+        ProposalValidator.ValidateForCreation(input, Now).Should().Be("proposal.error_excluded_day_outside_window");
+
+        input.ExcludedDays = [input.WindowEnd.AddDays(1)];
+        ProposalValidator.ValidateForCreation(input, Now).Should().Be("proposal.error_excluded_day_outside_window");
+    }
+
+    [Test]
+    public void Validate_RejectsExcludingEveryDayOfTheWindow()
+    {
+        var input = ValidInput();
+        input.WindowEnd = input.WindowStart.AddDays(2);
+        input.ExcludedDays = [input.WindowStart, input.WindowStart.AddDays(1), input.WindowEnd];
+        ProposalValidator.ValidateForCreation(input, Now).Should().Be("proposal.error_all_days_excluded");
+
+        // Listing the same day twice does not count twice.
+        input.ExcludedDays = [input.WindowStart, input.WindowStart, input.WindowEnd];
+        ProposalValidator.ValidateForCreation(input, Now).Should().BeNull();
+    }
+
+    [Test]
     public void Validate_RejectsUnsetWindowWithItsOwnMessage()
     {
         var input = ValidInput();
@@ -210,6 +237,16 @@ public class ProposalValidatorTests
     {
         ProposalValidator.ValidateAvailabilities(Start, End, [Day(Start.AddDays(-1))]).Should().NotBeNull();
         ProposalValidator.ValidateAvailabilities(Start, End, [Day(End.AddDays(1))]).Should().NotBeNull();
+    }
+
+    [Test]
+    public void ValidateAvailabilities_RejectsExcludedDays()
+    {
+        var excluded = new[] { Start.AddDays(2) };
+
+        ProposalValidator.ValidateAvailabilities(Start, End, [Day(Start.AddDays(1))], excluded).Should().BeNull();
+        ProposalValidator.ValidateAvailabilities(Start, End, [Day(Start.AddDays(2))], excluded)
+            .Should().Be("proposal.error_day_excluded");
     }
 
     [Test]

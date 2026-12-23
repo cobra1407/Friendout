@@ -41,6 +41,7 @@ namespace Friendout.Domain.Context
         public DbSet<ProposalInterest> ProposalInterests { get; set; }
         public DbSet<ProposalAvailability> ProposalAvailabilities { get; set; }
         public DbSet<ProposalImage> ProposalImages { get; set; }
+        public DbSet<ProposalExcludedDay> ProposalExcludedDays { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -369,6 +370,17 @@ namespace Friendout.Domain.Context
                     .WithOne(e => e.Proposal)
                     .HasForeignKey(e => e.ProposalId)
                     .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasMany(e => e.ExcludedDays)
+                    .WithOne(e => e.Proposal)
+                    .HasForeignKey(e => e.ProposalId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<ProposalExcludedDay>(entity =>
+            {
+                // A day is excluded once per proposal.
+                entity.HasIndex(e => new { e.ProposalId, e.Date }).IsUnique();
             });
 
             modelBuilder.Entity<ProposalInterest>(entity =>

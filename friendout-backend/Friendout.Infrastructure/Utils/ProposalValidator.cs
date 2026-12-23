@@ -77,6 +77,13 @@ public static class ProposalValidator
         if (input.WindowEnd.DayNumber - input.WindowStart.DayNumber + 1 > MaxProposalWindowDays)
             return "proposal.error_window_too_long";
 
+        var windowLength = input.WindowEnd.DayNumber - input.WindowStart.DayNumber + 1;
+        if (input.ExcludedDays.Any(day => day < input.WindowStart || day > input.WindowEnd))
+            return "proposal.error_excluded_day_outside_window";
+        // Nothing left to choose from.
+        if (input.ExcludedDays.Distinct().Count() >= windowLength)
+            return "proposal.error_all_days_excluded";
+
         // Answering after the last day of the window is pointless: the dates are gone.
         if (input.ResponseDeadline.HasValue && DateOnly.FromDateTime(ToUtc(input.ResponseDeadline.Value)) > input.WindowEnd)
             return "proposal.error_deadline_after_window";
@@ -109,8 +116,13 @@ public static class ProposalValidator
     /// <param name="windowStart">First day of the proposal's window (inclusive).</param>
     /// <param name="windowEnd">Last day of the proposal's window (inclusive).</param>
     /// <param name="days">The days the user is available.</param>
+    /// <param name="excludedDays">Days of the window the organizer ruled out, which nobody can pick.</param>
     /// <returns>The first error found, or <c>null</c> when the answer is valid.</returns>
-    public static string? ValidateAvailabilities(DateOnly windowStart, DateOnly windowEnd, IReadOnlyCollection<ProposalAvailabilityDayDto> days)
+    public static string? ValidateAvailabilities(
+        DateOnly windowStart,
+        DateOnly windowEnd,
+        IReadOnlyCollection<ProposalAvailabilityDayDto> days,
+        IReadOnlyCollection<DateOnly>? excludedDays = null)
     {
         if (days.Count > MaxProposalWindowDays)
             return "proposal.error_too_many_days";
@@ -121,6 +133,8 @@ public static class ProposalValidator
         {
             if (day.Date < windowStart || day.Date > windowEnd)
                 return "proposal.error_day_outside_window";
+            if (excludedDays is not null && excludedDays.Contains(day.Date))
+                return "proposal.error_day_excluded";
             // None means "not available": the day must be left out instead. Unknown bits are refused too.
             if (day.DayParts == DayPart.None || (day.DayParts & ~DayPart.WholeDay) != DayPart.None)
                 return "proposal.error_day_part_invalid";
