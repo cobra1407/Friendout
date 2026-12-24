@@ -223,7 +223,7 @@ function ProposalContent({ proposal }: { proposal: Proposal }) {
                         </div>
 
                         <div className="space-y-2">
-                            <h1 className="text-2xl font-bold leading-tight sm:text-3xl">{proposal.title}</h1>
+                            <h1 className="text-2xl font-bold leading-tight [overflow-wrap:anywhere] sm:text-3xl">{proposal.title}</h1>
                             <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                                 <Avatar size="sm">
                                     <AvatarImage src={resolveMediaUrl(organizer?.avatarUrl ?? undefined)} alt="" />

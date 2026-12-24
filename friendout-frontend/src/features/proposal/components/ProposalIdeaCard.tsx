@@ -96,7 +96,7 @@ export default function ProposalIdeaCard({
 
             {/* Contenu placé au-dessus du calque décoratif */}
             <div className="relative z-10 flex flex-1 flex-col gap-3">
-                <h3 className="line-clamp-2 font-semibold leading-snug">
+                <h3 className="line-clamp-2 font-semibold leading-snug [overflow-wrap:anywhere]">
                     {proposal.title}
                 </h3>
 
@@ -179,7 +179,7 @@ export default function ProposalIdeaCard({
         {/* Outside the clickable card: clicks inside the modal must not open the details page. */}
         <Modal open={askAvailabilities} onClose={() => setAskAvailabilities(false)} className="max-w-lg">
             <ModalHeader>
-                <ModalTitle>{proposal.title}</ModalTitle>
+                <ModalTitle className="[overflow-wrap:anywhere]">{proposal.title}</ModalTitle>
                 <ModalDescription>{getTranslation("proposal.availability_title")}</ModalDescription>
             </ModalHeader>
             <div className="mt-4">
