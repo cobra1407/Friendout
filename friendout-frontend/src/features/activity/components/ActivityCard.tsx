@@ -85,7 +85,7 @@ export default function ActivityCard({ activity, onViewDetails }: ActivityCardPr
                     )}
                 </div>
 
-                <span className="absolute -bottom-3 left-3 rounded-full bg-teal-900 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white shadow-sm dark:bg-teal-800">
+                <span className="absolute -bottom-3 left-3 rounded-full bg-primary px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary-foreground shadow-sm">
                     {datePill}
                 </span>
             </div>
