@@ -1,5 +1,5 @@
 import '@/App.css'
-import { BrowserRouter, Route, Routes } from 'react-router'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { Error404Page } from '@/features/error'
 import { ProtectedRoutes } from '@/features/auth'
 import { ThemeProvider } from '@/contexts/ThemeContext'
@@ -19,7 +19,6 @@ import EquipmentListsPage from '@/features/equipmentList/pages/EquipmentListsPag
 import PublicActivityPage from '@/features/activity/pages/PublicActivityPage'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useLocaleStore } from '@/i18n/locale.store'
-import { ProposalsPage } from '@/features/proposal/pages/ProposalsPage'
 import { CreateProposalPage } from '@/features/proposal/pages/CreateProposalPage'
 import { ProposalDetailsPage } from '@/features/proposal/pages/ProposalDetailsPage'
 import { useRealtimeConnection } from '@/features/realtime/hooks/useRealtimeConnection'
@@ -65,7 +64,8 @@ function App() {
                             <Route path="/activities/createActivity" element={<CreateActivityPage />} />
                             <Route path="/activities/:id/edit" element={<EditActivityPage />} />
                             <Route path="/activities/:id" element={<ActivityDetailsPage />} />
-                            <Route path="/proposals" element={<ProposalsPage />} />
+                            {/* The ideas now live on the home page. */}
+                            <Route path="/proposals" element={<Navigate to="/activities" replace />} />
                             <Route path="/proposals/create" element={<CreateProposalPage />} />
                             <Route path="/proposals/:id" element={<ProposalDetailsPage />} />
                             <Route path="/admin" element={<AdminPage />} />
