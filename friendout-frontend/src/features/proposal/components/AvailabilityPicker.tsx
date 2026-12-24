@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { getDay, startOfDay } from "date-fns";
 import { enUS, fr } from "date-fns/locale";
-import { CalendarDays, Moon, Sun } from "lucide-react";
+import { CalendarDays, CircleCheck, Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { getLang, getTranslation } from "@/i18n";
@@ -218,15 +218,16 @@ export function AvailabilityPicker({ proposal, isSaving, onSubmit }: Availabilit
                 </div>
             )}
 
-            <div className="space-y-2">
-                <Button type="button" disabled={isSaving} onClick={submit} className="cursor-pointer">
-                    {isSaving ? getTranslation("proposal.availability_saving") : getTranslation("proposal.availability_save")}
-                </Button>
-                <p className="text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+                <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                    {selectedDays.length > 0 && <CircleCheck className="h-4 w-4 text-primary" />}
                     {selectedDays.length === 0
                         ? getTranslation("proposal.availability_none_hint")
                         : getTranslation("proposal.availability_selected", { count: selectedDays.length })}
                 </p>
+                <Button type="button" disabled={isSaving} onClick={submit} className="cursor-pointer">
+                    {isSaving ? getTranslation("proposal.availability_saving") : getTranslation("proposal.availability_save")}
+                </Button>
             </div>
         </div>
     );
