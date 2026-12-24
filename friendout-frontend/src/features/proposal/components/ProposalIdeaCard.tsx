@@ -1,10 +1,13 @@
+import { useState } from "react";
 import { CalendarRange, Check, Users } from "lucide-react";
 import { differenceInCalendarDays } from "date-fns";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Modal, ModalDescription, ModalHeader, ModalTitle } from "@/components/ui/modal";
+import { AvailabilityPicker } from "@/features/proposal/components/AvailabilityPicker";
 import { getTranslation } from "@/i18n";
-import type { Proposal } from "@/features/proposal/types/proposal.type";
-import { useSetProposalInterest } from "@/features/proposal/hooks/useProposals";
+import type { Proposal, ProposalAvailabilityDay } from "@/features/proposal/types/proposal.type";
+import { useSetProposalInterest, useSubmitProposalAvailabilities } from "@/features/proposal/hooks/useProposals";
 import { getProposalErrorMessage } from "@/features/proposal/utils/proposalErrors";
 import { formatDay } from "@/features/proposal/utils/proposalDates";
 
@@ -31,6 +34,9 @@ export default function ProposalIdeaCard({
     fixedWidth = true,
 }: ProposalIdeaCardProps) {
     const setInterest = useSetProposalInterest(proposal.id);
+    const submitAvailabilities = useSubmitProposalAvailabilities(proposal.id);
+    // Saying "I'm in" goes straight to "when are you free?", without leaving the list.
+    const [askAvailabilities, setAskAvailabilities] = useState(false);
 
     const iAmIn = !proposal.isOrganizer && proposal.myInterest === true;
     const iDeclined = !proposal.isOrganizer && proposal.myInterest === false;
@@ -42,11 +48,27 @@ export default function ProposalIdeaCard({
     const handleWant = (event: React.MouseEvent) => {
         event.stopPropagation();
         setInterest.mutate(true, {
+            onSuccess: () => setAskAvailabilities(true),
             onError: (error) => toast.error(getProposalErrorMessage(error)),
         });
     };
 
+    const handleOpenAvailabilities = (event: React.MouseEvent) => {
+        event.stopPropagation();
+        setAskAvailabilities(true);
+    };
+
+    const handleSubmitAvailabilities = (days: ProposalAvailabilityDay[]) =>
+        submitAvailabilities.mutate(days, {
+            onSuccess: () => {
+                setAskAvailabilities(false);
+                toast.success(getTranslation("proposal.availability_saved"));
+            },
+            onError: (error) => toast.error(getProposalErrorMessage(error)),
+        });
+
     return (
+        <>
         <div
             role="button"
             tabIndex={0}
@@ -122,12 +144,20 @@ export default function ProposalIdeaCard({
                         </Button>
                     )}
 
-                    {iAmIn && (
+                    {iAmIn && needsAvailabilities && (
+                        <Button
+                            size="sm"
+                            className="cursor-pointer bg-orange-600 text-white hover:bg-orange-700"
+                            onClick={handleOpenAvailabilities}
+                        >
+                            {getTranslation("proposal.idea_give_availability")}
+                        </Button>
+                    )}
+
+                    {iAmIn && !needsAvailabilities && (
                         <span className="flex items-center gap-1 text-sm font-medium text-orange-700">
                             <Check className="h-4 w-4" />
-                            {needsAvailabilities
-                                ? getTranslation("proposal.idea_give_availability")
-                                : getTranslation("proposal.idea_interested")}
+                            {getTranslation("proposal.idea_interested")}
                         </span>
                     )}
 
@@ -145,5 +175,22 @@ export default function ProposalIdeaCard({
                 </div>
             </div>
         </div>
+
+        {/* Outside the clickable card: clicks inside the modal must not open the details page. */}
+        <Modal open={askAvailabilities} onClose={() => setAskAvailabilities(false)} className="max-w-lg">
+            <ModalHeader>
+                <ModalTitle>{proposal.title}</ModalTitle>
+                <ModalDescription>{getTranslation("proposal.availability_title")}</ModalDescription>
+            </ModalHeader>
+            <div className="mt-4">
+                <AvailabilityPicker
+                    key={proposal.myAvailabilitySubmittedAt ?? "none"}
+                    proposal={proposal}
+                    isSaving={submitAvailabilities.isPending}
+                    onSubmit={handleSubmitAvailabilities}
+                />
+            </div>
+        </Modal>
+        </>
     );
 }
