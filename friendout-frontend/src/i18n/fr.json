@@ -733,6 +733,8 @@
     "best_dates_unlock_other": "Encore {{count}} personnes pour débloquer le top 3",
     "best_dates_unlock_hint": "Il faut au moins 2 personnes disponibles le même jour pour calculer les meilleures dates (toi compris).",
     "home_ideas_title": "Idées à valider",
+    "ideas_previous": "Idées précédentes",
+    "ideas_next": "Idées suivantes",
     "home_ideas_badge": "Propositions",
     "organize_button": "Organiser",
     "organize_question": "Tu as déjà une date ?",
