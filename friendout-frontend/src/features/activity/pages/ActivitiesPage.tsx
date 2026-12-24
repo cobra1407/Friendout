@@ -5,7 +5,7 @@ import type { Activity } from "@/features/activity/types/activity.type";
 import { HomeSearch } from "@/features/activity/components/HomeSearch";
 import { getActivities } from "@/features/activity/api/activity.api";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { type InfiniteData, useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import ActivityCardSkeleton from "@/features/activity/components/ActivityCardSkeleton";
 import { authApi } from "@/features/auth/api/auth.api";
@@ -29,7 +29,12 @@ export const ActivitiesPage = () => {
     const [search, setSearch] = useState("");
     const [timeFilter, setTimeFilter] = useState<TimeFilter>("all");
     const [onlyMine, setOnlyMine] = useState(false);
-    const [scope, setScope] = useState<HomeScope>("all");
+    // The breadcrumbs of the detail pages link here with ?scope=proposals or ?scope=activities.
+    const [searchParams] = useSearchParams();
+    const [scope, setScope] = useState<HomeScope>(() => {
+        const requested = searchParams.get("scope");
+        return requested === "activities" || requested === "proposals" ? requested : "all";
+    });
 
     const { data: allProposals = [], isLoading: proposalsLoading } = useProposals();
 

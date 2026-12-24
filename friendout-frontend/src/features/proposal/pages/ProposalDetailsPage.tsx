@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Modal, ModalDescription, ModalHeader, ModalTitle } from "@/components/ui/modal";
+import { PageBreadcrumb } from "@/components/PageBreadcrumb";
 import { ActivityLayout } from "@/features/activity/layout/activityLayout";
 import { AvailabilityPicker } from "@/features/proposal/components/AvailabilityPicker";
 import { BestDatesPanel } from "@/features/proposal/components/BestDatesPanel";
@@ -45,11 +46,14 @@ const BackHeader = ({ onBack, title, onDelete }: BackHeaderProps) => (
                 </Button>
 
                 {title && (
-                    <p className="hidden min-w-0 flex-1 items-center justify-center gap-2 text-sm text-muted-foreground sm:flex">
-                        <span>{getTranslation("proposal.breadcrumb_root")}</span>
-                        <span>/</span>
-                        <span className="truncate font-medium text-foreground">{title}</span>
-                    </p>
+                    <PageBreadcrumb
+                        className="hidden flex-1 justify-center sm:flex"
+                        items={[
+                            { label: getTranslation("proposal.breadcrumb_home"), to: "/activities" },
+                            { label: getTranslation("proposal.breadcrumb_root"), to: "/activities?scope=proposals" },
+                            { label: title, to: `/activities/proposals/${encodeURIComponent(title)}` },
+                        ]}
+                    />
                 )}
 
                 {onDelete ? (

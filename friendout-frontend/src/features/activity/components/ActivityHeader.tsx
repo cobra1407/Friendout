@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import { PageBreadcrumb } from '@/components/PageBreadcrumb';
 import { ArrowLeft, Share2, Edit, Trash2, Calendar, MoreHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
 import { getTranslation } from '@/i18n';
@@ -110,7 +111,8 @@ export default function ActivityHeader({ activity, currentUserId, onBack, onEdit
     return (
         <header className="bg-background shadow-sm border-b">
             <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div className="flex items-center justify-between h-16 gap-2">
+                {/* Small: flex, the breadcrumb is centered in the space left. Large: three equal-weight columns, so it is centered in the whole bar. */}
+                <div className="flex items-center justify-between h-16 gap-2 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:gap-4">
                     {/* Title + Back button */}
                     <div className="flex items-center gap-2 min-w-0">
                         <Button
@@ -121,13 +123,22 @@ export default function ActivityHeader({ activity, currentUserId, onBack, onEdit
                             <ArrowLeft className="w-4 h-4" />
                             <span className="hidden sm:inline">{getTranslation('common.back')}</span>
                         </Button>
-                        <h1 className="text-xl font-semibold truncate" title={activity.title}>
+                        <h1 className="text-xl font-semibold truncate sm:hidden" title={activity.title}>
                             {activity.title}
                         </h1>
                     </div>
 
+                    <PageBreadcrumb
+                        className="hidden sm:flex flex-1 justify-center min-w-0 px-4 lg:flex-none lg:px-0"
+                        items={[
+                            { label: getTranslation('proposal.breadcrumb_home'), to: '/activities' },
+                            { label: getTranslation('proposal.chip_activities'), to: '/activities?scope=activities' },
+                            { label: activity.title },
+                        ]}
+                    />
+
                     {/* Actions */}
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex items-center gap-2 shrink-0 lg:justify-self-end">
 
                         {/* ── Mobile : everything in a single ⋯ dropdown ── */}
                         <div className="flex sm:hidden">

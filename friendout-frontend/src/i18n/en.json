@@ -708,6 +708,7 @@
     "chip_mine": "Mine",
     "chip_reset": "Reset",
     "chip_filters": "Filters",
+    "breadcrumb_home": "Home",
     "breadcrumb_root": "Proposals",
     "chip_proposal": "Proposal",
     "chip_voting": "Voting open",

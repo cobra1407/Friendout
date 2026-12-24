@@ -710,6 +710,7 @@
     "chip_mine": "Les miennes",
     "chip_reset": "Réinitialiser",
     "chip_filters": "Filtres",
+    "breadcrumb_home": "Accueil",
     "breadcrumb_root": "Propositions",
     "chip_proposal": "Proposition",
     "chip_voting": "En cours de vote",
