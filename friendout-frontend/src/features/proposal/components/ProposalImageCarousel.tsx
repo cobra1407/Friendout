@@ -34,7 +34,7 @@ export function ProposalImageCarousel({ images, fallbackAlt }: ProposalImageCaro
                 className="relative h-28 overflow-hidden bg-gradient-to-r from-orange-50 via-orange-100/60 to-amber-100/90 sm:h-36 dark:from-transparent dark:via-orange-950/20 dark:to-orange-950/40"
             >
                 <PartyPopper
-                    className="absolute bottom-3 left-[68%] h-7 w-7 rotate-6 text-orange-300/60 sm:left-auto sm:right-44 sm:bottom-4 sm:h-8 sm:w-8"
+                    className="absolute bottom-3 right-14 h-7 w-7 rotate-6 text-orange-300/60 sm:right-44 sm:bottom-4 sm:h-8 sm:w-8"
                     strokeWidth={1.25}
                 />
                 <Coffee
@@ -42,13 +42,13 @@ export function ProposalImageCarousel({ images, fallbackAlt }: ProposalImageCaro
                     strokeWidth={1.25}
                 />
                 <Sparkles
-                    className="absolute right-32 top-3 h-4 w-4 text-amber-500/70 sm:right-40 sm:top-5"
+                    className="absolute right-20 top-4 h-4 w-4 text-amber-500/70 sm:right-40 sm:top-5"
                     strokeWidth={1.5}
                 />
 
                 {/* bulb*/}
-                <div className="pointer-events-none absolute right-14 top-1/2 -translate-y-1/2 sm:right-20">
-                    <div className="relative flex h-16 w-16 items-center justify-center sm:h-20 sm:w-20">
+                <div className="pointer-events-none absolute right-3 top-2 sm:right-20 sm:top-1/2 sm:-translate-y-1/2">
+                    <div className="relative flex h-14 w-14 items-center justify-center sm:h-20 sm:w-20">
                         <svg
                             viewBox="0 0 80 80"
                             fill="none"
@@ -62,7 +62,7 @@ export function ProposalImageCarousel({ images, fallbackAlt }: ProposalImageCaro
                             />
                         </svg>
                         <Lightbulb
-                            className="relative h-11 w-11 text-orange-500 sm:h-13 sm:w-13 dark:text-amber-500 rotate-10"
+                            className="relative h-9 w-9 text-orange-500 sm:h-13 sm:w-13 dark:text-amber-500 rotate-10"
                             strokeWidth={1.6}
                         />
                     </div>

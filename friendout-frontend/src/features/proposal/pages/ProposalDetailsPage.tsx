@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { differenceInCalendarDays } from "date-fns";
-import { ArrowLeft, CalendarRange, Check, Clock, ExternalLink, Hourglass, Lightbulb, Link2, MapPin, Sparkles, Trash2, Users } from "lucide-react";
+import { ArrowLeft, CalendarRange, Check, CircleCheck, Clock, ExternalLink, Hourglass, Lightbulb, Link2, MapPin, Pencil, Sparkles, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 
 import { Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount, AvatarImage } from "@/components/ui/avatar";
@@ -148,6 +148,9 @@ function ProposalContent({ proposal }: { proposal: Proposal }) {
 
     const setInterest = useSetProposalInterest(proposal.id);
     const submitAvailabilities = useSubmitProposalAvailabilities(proposal.id);
+    // Once answered, the calendar is tucked away behind an "Edit" button instead of taking the page.
+    const [editingAvailability, setEditingAvailability] = useState(false);
+    const [descriptionOpen, setDescriptionOpen] = useState(false);
 
     const isOpen = proposal.status === ProposalStatus.Open;
     const deadlinePassed = new Date(proposal.responseDeadline) < new Date();
@@ -181,9 +184,15 @@ function ProposalContent({ proposal }: { proposal: Proposal }) {
 
     const handleSubmitAvailabilities = (days: ProposalAvailabilityDay[]) =>
         submitAvailabilities.mutate(days, {
-            onSuccess: () => toast.success(getTranslation("proposal.availability_saved")),
+            onSuccess: () => {
+                toast.success(getTranslation("proposal.availability_saved"));
+                setEditingAvailability(false);
+            },
             onError: (error) => toast.error(getProposalErrorMessage(error)),
         });
+
+    const hasAnswered = !!proposal.myAvailabilitySubmittedAt;
+    const longDescription = proposal.description.trim().length > 180;
 
     return (
         <div className="mx-auto grid w-full max-w-6xl gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -192,7 +201,7 @@ function ProposalContent({ proposal }: { proposal: Proposal }) {
                 <Card className="gap-0 overflow-hidden py-0">
                     <ProposalImageCarousel images={proposal.images} fallbackAlt={proposal.title} />
 
-                    <CardContent className="space-y-4 p-6">
+                    <CardContent className="space-y-4 p-4 sm:p-6">
                         {/* Status chips on the left, time left on the right. */}
                         <div className="flex flex-wrap items-center gap-2">
                             <span className="flex items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-sm font-medium text-orange-700">
@@ -241,7 +250,23 @@ function ProposalContent({ proposal }: { proposal: Proposal }) {
                         </div>
 
                         {proposal.description.trim() && (
-                            <p className="whitespace-pre-wrap">{proposal.description}</p>
+                            <div>
+                                {/* On a phone a long text is cut after a few lines; wider screens show it all. */}
+                                <p
+                                    className={`whitespace-pre-wrap [overflow-wrap:anywhere] ${descriptionOpen ? "" : "line-clamp-4 sm:line-clamp-none"}`}
+                                >
+                                    {proposal.description}
+                                </p>
+                                {longDescription && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setDescriptionOpen((open) => !open)}
+                                        className="mt-1 cursor-pointer text-sm font-medium text-orange-700 underline-offset-4 hover:underline sm:hidden"
+                                    >
+                                        {getTranslation(descriptionOpen ? "proposal.description_less" : "proposal.description_more")}
+                                    </button>
+                                )}
+                            </div>
                         )}
 
                         {/* When, and until when people can answer. */}
@@ -345,7 +370,7 @@ function ProposalContent({ proposal }: { proposal: Proposal }) {
                         )}
                     </CardContent>
 
-                    <div className="flex justify-end border-t bg-muted/30 px-6 py-3">
+                    <div className="flex justify-end border-t bg-muted/30 px-4 py-3 sm:px-6">
                         <Button type="button" variant="outline" className="cursor-pointer gap-2" onClick={handleShare}>
                             <Link2 className="h-4 w-4" />
                             {getTranslation("proposal.share_idea")}
@@ -384,7 +409,54 @@ function ProposalContent({ proposal }: { proposal: Proposal }) {
                     </Card>
                 )}
 
-                {canAnswer && isInterested && (
+                {canAnswer && isInterested && hasAnswered && (
+                    <>
+                        <Card className="py-0">
+                            <CardContent className="flex items-center gap-3 p-4">
+                                <CircleCheck className="h-5 w-5 shrink-0 text-green-600" />
+                                <p className="min-w-0 flex-1 text-sm font-medium">
+                                    {getTranslation(
+                                        proposal.myAvailabilities.length === 1
+                                            ? "proposal.availability_answered_one"
+                                            : "proposal.availability_answered_other",
+                                        { count: proposal.myAvailabilities.length },
+                                    )}
+                                </p>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    className="shrink-0 cursor-pointer gap-1.5"
+                                    onClick={() => setEditingAvailability(true)}
+                                >
+                                    <Pencil className="h-3.5 w-3.5" />
+                                    {getTranslation("proposal.availability_edit")}
+                                </Button>
+                            </CardContent>
+                        </Card>
+
+                        <Modal
+                            open={editingAvailability}
+                            onClose={() => setEditingAvailability(false)}
+                            className="max-h-[90vh] max-w-lg overflow-y-auto"
+                        >
+                            <ModalHeader>
+                                <ModalTitle>{getTranslation("proposal.availability_title")}</ModalTitle>
+                                <ModalDescription>{getTranslation("proposal.availability_description")}</ModalDescription>
+                            </ModalHeader>
+                            <div className="mt-4">
+                                <AvailabilityPicker
+                                    key={proposal.myAvailabilitySubmittedAt ?? "none"}
+                                    proposal={proposal}
+                                    isSaving={submitAvailabilities.isPending}
+                                    onSubmit={handleSubmitAvailabilities}
+                                />
+                            </div>
+                        </Modal>
+                    </>
+                )}
+
+                {canAnswer && isInterested && !hasAnswered && (
                     <Card>
                         <CardHeader>
                             <CardTitle>{getTranslation("proposal.availability_title")}</CardTitle>
