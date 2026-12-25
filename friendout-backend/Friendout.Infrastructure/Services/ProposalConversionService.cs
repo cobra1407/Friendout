@@ -66,6 +66,9 @@ public class ProposalConversionService : IProposalConversionService
                 return Failure("proposal.error_day_outside_window");
             if (proposal.ExcludedDays.Any(e => e.Date == date))
                 return Failure("proposal.error_day_excluded");
+            // A time sent with an offset arrives as local time: everything is stored in UTC.
+            if (startAt.Kind == DateTimeKind.Local)
+                startAt = startAt.ToUniversalTime();
             // The start is in UTC, so it can fall on the day before or after the local day picked.
             if (Math.Abs(DateOnly.FromDateTime(startAt).DayNumber - date.DayNumber) > 1)
                 return Failure("proposal.error_day_outside_window");

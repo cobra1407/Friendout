@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using friendout_backend.Mappers;
 using friendout_backend.RequestModels.Proposal;
+using Friendout.Domain.DTOs.Activity;
 using Friendout.Domain.DTOs.Proposal;
 using Friendout.Infrastructure.Interfaces;
 using Friendout.Infrastructure.Services;
@@ -18,16 +19,19 @@ namespace friendout_backend.Controller;
 public class ProposalController : ControllerBase
 {
     private readonly IProposalService _proposalService;
+    private readonly IProposalConversionService _conversionService;
     private readonly ILogger<ProposalController> _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ProposalController"/> class.
     /// </summary>
     /// <param name="proposalService">The proposal service.</param>
+    /// <param name="conversionService">Turns proposals into activities.</param>
     /// <param name="logger">The logger.</param>
-    public ProposalController(IProposalService proposalService, ILogger<ProposalController> logger)
+    public ProposalController(IProposalService proposalService, IProposalConversionService conversionService, ILogger<ProposalController> logger)
     {
         _proposalService = proposalService;
+        _conversionService = conversionService;
         _logger = logger;
     }
 
@@ -172,6 +176,26 @@ public class ProposalController : ControllerBase
             return Unauthorized("User ID not found in token");
 
         var result = await _proposalService.GetBestDatesAsync(proposalId, userId);
+        return result.IsSuccess ? Ok(result.Data) : ToErrorResult(result.ErrorMessage);
+    }
+
+    /// <summary>
+    /// Turn a proposal into an activity on the chosen date. Organizer only.
+    /// </summary>
+    [Authorize]
+    [HttpPost("proposals/{proposalId}/convert")]
+    [ProducesResponseType(typeof(ActivityDto), 200)]
+    [ProducesResponseType(400)]
+    [ProducesResponseType(401)]
+    [ProducesResponseType(403)]
+    [ProducesResponseType(404)]
+    public async Task<IActionResult> ConvertProposal([FromRoute] string proposalId, [FromBody] ConvertProposalRequest request)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized("User ID not found in token");
+
+        var result = await _conversionService.ConvertAsync(proposalId, userId, request.Date!.Value, request.StartAt!.Value);
         return result.IsSuccess ? Ok(result.Data) : ToErrorResult(result.ErrorMessage);
     }
 
