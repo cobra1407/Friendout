@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Coffee, Dices, Lightbulb, PartyPopper, Sparkles } from "lucide-react";
+import { Coffee, Lightbulb, PartyPopper, Sparkles } from "lucide-react";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, type CarouselApi } from "@/components/ui/carousel";
 import type { Image } from "@/features/activity/types/image.type";
 import { resolveMediaUrl } from "@/lib/media";

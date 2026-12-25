@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button';
 import { PageBreadcrumb } from '@/components/PageBreadcrumb';
 import { ArrowLeft, Share2, Edit, Trash2, Calendar, MoreHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
+import { shareLink } from '@/lib/share';
 import { getTranslation } from '@/i18n';
 import { downloadIcs, getGoogleCalendarUrl, getOutlookCalendarUrl } from '@/lib/utils/calendar.utils';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -34,53 +35,12 @@ interface ActivityHeaderProps {
 
 export default function ActivityHeader({ activity, currentUserId, onBack, onEdit, onDelete }: ActivityHeaderProps) {
     const handleShare = () => {
-        const copyToClipboard = (text: string) => {
-            // navigator.clipboard requires HTTPS or localhost.
-            // On plain HTTP (Docker without TLS), use the legacy execCommand fallback.
-            if (navigator.clipboard) {
-                navigator.clipboard.writeText(text)
-                    .then(() => toast.success(getTranslation('activity.link_copied')))
-                    .catch(() => execCommandCopy(text));
-            } else {
-                execCommandCopy(text);
-            }
-        };
-
-        const execCommandCopy = (text: string) => {
-            const textarea = document.createElement('textarea');
-            textarea.value = text;
-            textarea.style.position = 'fixed';
-            textarea.style.opacity = '0';
-            document.body.appendChild(textarea);
-            textarea.focus();
-            textarea.select();
-            document.execCommand('copy');
-            document.body.removeChild(textarea);
-            toast.success(getTranslation('activity.link_copied'));
-        };
-
-        const doShare = (publicUrl: string) => {
-            if (navigator.share) {
-                navigator.share({
-                    title: activity.title,
-                    text: activity.title,
-                    url: publicUrl,
-                }).catch((err) => {
-                    if (err?.name !== 'AbortError') {
-                        copyToClipboard(publicUrl);
-                    }
-                });
-            } else {
-                copyToClipboard(publicUrl);
-            }
-        };
-
         // The public link is what gets shared (anyone can view it without an account,
         // Komoot-style) — generated on first use, then reused every time after.
         getOrCreateShareLink(activity.id)
             .then(({ shareToken }) => {
                 const publicUrl = `${window.location.origin}/share/${shareToken}`;
-                setTimeout(() => doShare(publicUrl), 0);
+                setTimeout(() => shareLink(activity.title, publicUrl), 0);
             })
             .catch(() => {
                 toast.error(getTranslation('activity.share_link_error'));

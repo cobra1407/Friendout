@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import EnhancedLocationInput from "@/components/EnhancedLocationInput";
+import { TimeInput } from "@/components/TimeInput";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -110,7 +111,12 @@ export function ConfirmDateModal({ proposal, suggestion, onClose }: ConfirmDateM
                 <div className="-mx-6 min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-1">
                 <div className="space-y-2">
                     <Label htmlFor="convert-time">{getTranslation("proposal.convert_time")}</Label>
-                    <Input id="convert-time" type="time" required value={time} onChange={(e) => setTime(e.target.value)} />
+                    <TimeInput
+                        id="convert-time"
+                        value={time}
+                        onChange={setTime}
+                        ariaLabel={getTranslation("proposal.convert_time")}
+                    />
                     {isPast && <p className="text-sm text-destructive">{getTranslation("proposal.convert_past")}</p>}
                 </div>
 

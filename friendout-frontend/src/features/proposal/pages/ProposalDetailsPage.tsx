@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { differenceInCalendarDays } from "date-fns";
-import { ArrowLeft, CalendarRange, Check, CircleCheck, Clock, ExternalLink, Hourglass, Lightbulb, Link2, MapPin, Pencil, Sparkles, Trash2, Users } from "lucide-react";
+import { ArrowLeft, CalendarRange, Check, CircleCheck, Clock, ExternalLink, Hourglass, Lightbulb, MapPin, Pencil, Share2, Sparkles, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 
 import { Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount, AvatarImage } from "@/components/ui/avatar";
@@ -27,17 +27,17 @@ import { getTranslation } from "@/i18n";
 import { getLocalisationDisplayText } from "@/lib/maps";
 import { resolveMediaUrl } from "@/lib/media";
 import { openExternalUrl, toSafeHttpUrl } from "@/lib/safeUrl";
+import { shareLink } from "@/lib/share";
 
 interface BackHeaderProps {
     onBack: () => void;
-    /** Shown in the breadcrumb once the proposal is loaded. */
-    title?: string;
-    proposalId?: string;
+    /** Given once the proposal is loaded. */
+    onShare?: () => void;
     /** Only given to the organizer of an open proposal. */
     onDelete?: () => void;
 }
 
-const BackHeader = ({ onBack, title, proposalId, onDelete }: BackHeaderProps) => (
+const BackHeader = ({ onBack, onShare, onDelete }: BackHeaderProps) => (
     <header className="bg-background shadow-sm border-b">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div className="flex h-16 items-center justify-between gap-3">
@@ -46,31 +46,25 @@ const BackHeader = ({ onBack, title, proposalId, onDelete }: BackHeaderProps) =>
                     {getTranslation("common.back")}
                 </Button>
 
-                {title && (
-                    <PageBreadcrumb
-                        className="hidden flex-1 justify-center sm:flex"
-                        items={[
-                            { label: getTranslation("proposal.breadcrumb_home"), to: "/activities" },
-                            { label: getTranslation("proposal.breadcrumb_root"), to: "/activities?scope=proposals" },
-                            { label: title, to: `/activities/proposals/${proposalId}` },
-                        ]}
-                    />
-                )}
-
-                {onDelete ? (
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="shrink-0 cursor-pointer text-destructive"
-                        onClick={onDelete}
-                    >
-                        <Trash2 className="mr-2 h-4 w-4" />
-                        {getTranslation("proposal.delete")}
-                    </Button>
-                ) : (
-                    <span className="w-9 shrink-0" />
-                )}
+                <div className="flex shrink-0 items-center gap-2">
+                    {onShare && (
+                        <Button type="button" variant="outline" className="flex cursor-pointer items-center gap-2" onClick={onShare}>
+                            <Share2 className="h-4 w-4" />
+                            <span className="hidden sm:inline">{getTranslation("common.share")}</span>
+                        </Button>
+                    )}
+                    {onDelete && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="cursor-pointer gap-2 text-destructive"
+                            onClick={onDelete}
+                        >
+                            <Trash2 className="h-4 w-4" />
+                            <span className="hidden sm:inline">{getTranslation("proposal.delete")}</span>
+                        </Button>
+                    )}
+                </div>
             </div>
         </div>
     </header>
@@ -114,17 +108,27 @@ export const ProposalDetailsPage = () => {
 
     const canDelete = proposal.isOrganizer && proposal.status === ProposalStatus.Open;
 
+    // A proposal has no public page: the link leads to this one, which needs an account.
+    const handleShare = () => shareLink(proposal.title, window.location.href);
+
     return (
         <ActivityLayout
             header={
                 <BackHeader
                     onBack={goBack}
-                    title={proposal.title}
-                    proposalId={proposal.id}
+                    onShare={handleShare}
                     onDelete={canDelete ? () => setConfirmDelete(true) : undefined}
                 />
             }
         >
+            <PageBreadcrumb
+                className="mx-auto mb-4 flex w-full max-w-6xl justify-center"
+                items={[
+                    { label: getTranslation("proposal.breadcrumb_home"), to: "/activities" },
+                    { label: getTranslation("proposal.breadcrumb_root"), to: "/activities?scope=proposals" },
+                    { label: proposal.title, to: `/activities/proposals/${proposal.id}` },
+                ]}
+            />
             <ProposalContent proposal={proposal} />
 
             <Modal open={confirmDelete} onClose={() => setConfirmDelete(false)} className="max-w-sm">
@@ -171,15 +175,6 @@ function ProposalContent({ proposal }: { proposal: Proposal }) {
     const daysLeft = differenceInCalendarDays(new Date(proposal.responseDeadline), new Date());
     const shownParticipants = proposal.participants.slice(0, 4);
     const hiddenParticipants = Math.max(0, proposal.interestedCount - shownParticipants.length);
-
-    const handleShare = async () => {
-        try {
-            await navigator.clipboard.writeText(window.location.href);
-            toast.success(getTranslation("proposal.link_copied"));
-        } catch {
-            toast.error(getTranslation("proposal.link_copy_failed"));
-        }
-    };
 
     const handleInterest = (value: boolean) =>
         setInterest.mutate(value, { onError: (error) => toast.error(getProposalErrorMessage(error)) });
@@ -371,13 +366,6 @@ function ProposalContent({ proposal }: { proposal: Proposal }) {
                             </Button>
                         )}
                     </CardContent>
-
-                    <div className="flex justify-end border-t bg-muted/30 px-4 py-3 sm:px-6">
-                        <Button type="button" variant="outline" className="cursor-pointer gap-2" onClick={handleShare}>
-                            <Link2 className="h-4 w-4" />
-                            {getTranslation("proposal.share_idea")}
-                        </Button>
-                    </div>
                 </Card>
 
                 {isOpen && !proposal.isOrganizer && (

@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import EnhancedLocationInput from '@/components/EnhancedLocationInput';
+import { TimeInput } from '@/components/TimeInput';
 import { Trash2, Clock } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import type { SubActivity } from '@/features/subActivity/types/subActivity.type';
@@ -14,60 +15,6 @@ import { getTranslation } from '@/i18n';
 interface SubActivityManagerProps {
     subActivities: SubActivity[];
     onChange: (subActivities: SubActivity[]) => void;
-}
-
-interface TimeSelectProps {
-    value: string;
-    onChange: (nextValue: string) => void;
-    className?: string
-}
-
-function TimeSelect({ value, onChange, className }: TimeSelectProps) {
-    const inputRef = useRef<HTMLInputElement | null>(null);
-
-    return (
-        <div className={className}>
-            <div className="relative">
-                <Input
-                    type="time"
-                    step={300}
-                    value={value}
-                    onChange={(e) => onChange(e.target.value)}
-                    onMouseDown={(e) => {
-                        const input = e.currentTarget
-                        const rect = input.getBoundingClientRect()
-                        const clickX = e.clientX - rect.left
-                        // "HH:MM" text occupies roughly the first 70px (padding-left + ~5 chars).
-                        // Clicks beyond that hit the empty padding area → open picker.
-                        if (clickX > 70) {
-                            e.preventDefault()
-                            const el = input as HTMLInputElement & { showPicker?: () => void }
-                            el.focus()
-                            el.showPicker?.()
-                        }
-                        // else: native segment editing (HH / MM) with keyboard
-                    }}
-                    className="pr-10 [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none"
-                    ref={inputRef}
-                    aria-label={getTranslation("sub_activity_manager.time_picker_aria")}
-                />
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                    onClick={() => {
-                        if (!inputRef.current) return;
-                        (inputRef.current as HTMLInputElement & { showPicker?: () => void }).showPicker?.();
-                        inputRef.current.focus();
-                    }}
-                    aria-label={getTranslation("sub_activity_manager.time_picker_aria")}
-                >
-                    <Clock className="h-4 w-4" />
-                </Button>
-            </div>
-        </div>
-    );
 }
 
 export default function SubActivityManager({ subActivities, onChange }: SubActivityManagerProps) {
@@ -186,16 +133,18 @@ export default function SubActivityManager({ subActivities, onChange }: SubActiv
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                     <div className="space-y-2">
                                         <Label>{getTranslation("sub_activity_manager.start_time_label")}</Label>
-                                        <TimeSelect
+                                        <TimeInput
                                             value={subActivity.startTime}
                                             onChange={(value) => updateSubActivity(index, 'startTime', value)}
+                                            ariaLabel={getTranslation("sub_activity_manager.time_picker_aria")}
                                         />
                                     </div>
                                     <div className="space-y-2">
                                         <Label>{getTranslation("sub_activity_manager.end_time_label")}</Label>
-                                        <TimeSelect
+                                        <TimeInput
                                             value={subActivity.endTime}
                                             onChange={(value) => updateSubActivity(index, 'endTime', value)}
+                                            ariaLabel={getTranslation("sub_activity_manager.time_picker_aria")}
                                             className='w-full'
                                         />
                                     </div>
