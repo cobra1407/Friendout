@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -10,8 +11,11 @@ using Friendout.Domain.Enums;
 using Friendout.Domain.Models;
 using Friendout.Infrastructure.Enums;
 using Friendout.Infrastructure.Interfaces;
+using Friendout.Infrastructure.Options;
+using Friendout.Infrastructure.Utils;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Friendout.Infrastructure.Services;
 
@@ -24,6 +28,8 @@ public class ProposalConversionService : IProposalConversionService
     private readonly FriendoutDbContext _db;
     private readonly IActivityService _activityService;
     private readonly IFileService _fileService;
+    private readonly INotificationDispatcher _notificationDispatcher;
+    private readonly AppOptions _appOptions;
     private readonly ILogger<ProposalConversionService> _logger;
 
     /// <summary>
@@ -32,16 +38,22 @@ public class ProposalConversionService : IProposalConversionService
     /// <param name="db">The database context.</param>
     /// <param name="activityService">Creates the activity.</param>
     /// <param name="fileService">Gives access to the proposal images.</param>
+    /// <param name="notificationDispatcher">Tells the interested people that the date is set.</param>
+    /// <param name="appOptions">The application options.</param>
     /// <param name="logger">The logger.</param>
     public ProposalConversionService(
         FriendoutDbContext db,
         IActivityService activityService,
         IFileService fileService,
+        INotificationDispatcher notificationDispatcher,
+        IOptions<AppOptions> appOptions,
         ILogger<ProposalConversionService> logger)
     {
         _db = db;
         _activityService = activityService;
         _fileService = fileService;
+        _notificationDispatcher = notificationDispatcher;
+        _appOptions = appOptions.Value;
         _logger = logger;
     }
 
@@ -114,6 +126,8 @@ public class ProposalConversionService : IProposalConversionService
             proposal.UpdatedAt = DateTime.UtcNow;
             await _db.SaveChangesAsync();
 
+            await NotifyInterestedAsync(created.Data, userId, date);
+
             return created;
         }
         catch (Exception ex)
@@ -121,6 +135,62 @@ public class ProposalConversionService : IProposalConversionService
             _logger.LogError(ex, "Failed to convert proposal {ProposalId}", proposalId);
             return Failure("proposal.error_generic");
         }
+    }
+
+    /// <summary>
+    /// Tells everyone registered, except the organizer, that the date is set. The sending itself is not
+    /// awaited, and a failure here never fails the conversion, which is already saved.
+    /// </summary>
+    private async Task NotifyInterestedAsync(ActivityDto activity, string organizerId, DateOnly date)
+    {
+        try
+        {
+            var recipients = await _db.UserParticipation
+                .AsNoTracking()
+                .Where(up => up.ActivityId == activity.Id && up.UserId != organizerId && up.SubActivityId == null)
+                .Select(up => new { up.UserId, up.Status, up.User.Name, Locale = up.User.Preferences != null ? up.User.Preferences.Locale : "en" })
+                .ToListAsync();
+
+            foreach (var recipient in recipients)
+            {
+                // The day only: the server does not know the recipient's time zone.
+                var data = new Dictionary<string, string>
+                {
+                    { "UserName", recipient.Name },
+                    { "ActivityName", activity.Title },
+                    { "ParticipationMessage", ParticipationMessage(recipient.Status, recipient.Locale) },
+                    { "Date", date.ToString("D", LocaleHelper.ResolveCulture(recipient.Locale)) },
+                    { "Location", activity.Localisation?.DisplayName ?? "" },
+                    { "OrganizerName", activity.CreatedBy ?? "" },
+                    { "AppUrl", _appOptions.Url },
+                    { "ActivityId", activity.Id },
+                    { "ActivityImageUrl", activity.Image?.Url ?? $"{_appOptions.Url}/email-assets/default-activity-card.webp" },
+                    { "Locale", recipient.Locale }
+                };
+
+                _ = _notificationDispatcher.DispatchNotificationAsync(
+                    Guid.Parse(recipient.UserId), NotificationType.ProposalConfirmed, data);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to notify the people interested in activity {ActivityId}", activity.Id);
+        }
+    }
+
+    /// <summary>Says how the recipient was registered: the email templates have no conditions.</summary>
+    private static string ParticipationMessage(ParticipationStatus status, string locale)
+    {
+        var french = locale.StartsWith("fr", StringComparison.OrdinalIgnoreCase);
+
+        if (status == ParticipationStatus.Participating)
+            return french
+                ? "Vous étiez disponible ce jour-là : vous êtes déjà inscrit comme participant."
+                : "You were available that day, so you are already registered as participating.";
+
+        return french
+            ? "Vous n'aviez pas indiqué être disponible ce jour-là : vous êtes inscrit en « peut-être ». Mettez votre réponse à jour sur l'activité."
+            : "You had not said you were available that day, so you are registered as “maybe”. Update your answer on the activity.";
     }
 
     private static ServiceResult<ActivityDto> Failure(string message)

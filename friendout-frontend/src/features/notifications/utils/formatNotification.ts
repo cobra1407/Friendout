@@ -20,6 +20,7 @@ export function formatNotification(
         "AccessRequestDenied",
         "AccessRequestReceived",
         "AccountDeleted",
+        "ProposalConfirmed",
     ]
 
     const key = knownTypes.includes(type) ? type : "default"

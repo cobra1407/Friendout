@@ -912,6 +912,10 @@
         "title": "Account deleted",
         "message": "Your Friendout account has been deleted."
       },
+      "ProposalConfirmed": {
+        "title": "Date confirmed",
+        "message": "{{OrganizerName}} set \"{{ActivityName}}\" for {{Date}}."
+      },
       "default": {
         "title": "Notification",
         "message": "You have a new notification."

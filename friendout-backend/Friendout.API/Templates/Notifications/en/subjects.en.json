@@ -9,5 +9,6 @@
   "AccountDeleted": "Your Friendout account has been deleted",
   "AccountDeletionRequested": "Confirm deletion of your Friendout account",
   "AccountDeletionScheduled": "Your Friendout account is scheduled for deletion",
+  "ProposalConfirmed": "The date is set for \"{{ActivityName}}\"",
   "General": "Notification from Friendout"
 }

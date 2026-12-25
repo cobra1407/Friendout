@@ -914,6 +914,10 @@
         "title": "Compte supprimé",
         "message": "Votre compte Friendout a été supprimé."
       },
+      "ProposalConfirmed": {
+        "title": "Date confirmée",
+        "message": "{{OrganizerName}} a fixé \"{{ActivityName}}\" au {{Date}}."
+      },
       "default": {
         "title": "Notification",
         "message": "Vous avez une nouvelle notification."

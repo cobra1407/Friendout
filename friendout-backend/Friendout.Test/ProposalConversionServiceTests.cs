@@ -17,6 +17,7 @@ public class ProposalConversionServiceTests
     private FriendoutDbContext _db = null!;
     private ProposalService _proposals = null!;
     private ProposalConversionService _conversion = null!;
+    private RecordingDispatcher _notifications = null!;
     private User _organizer = null!;
     private User _available = null!;
     private User _busy = null!;
@@ -44,7 +45,14 @@ public class ProposalConversionServiceTests
             null!);
 
         _proposals = new ProposalService(_db, files, NullLogger<ProposalService>.Instance);
-        _conversion = new ProposalConversionService(_db, activities, files, NullLogger<ProposalConversionService>.Instance);
+        _notifications = new RecordingDispatcher();
+        _conversion = new ProposalConversionService(
+            _db,
+            activities,
+            files,
+            _notifications,
+            Microsoft.Extensions.Options.Options.Create(new AppOptions { Url = "http://localhost" }),
+            NullLogger<ProposalConversionService>.Instance);
 
         _organizer = new User { Name = "Thomas" };
         _available = new User { Name = "Lea" };
@@ -106,6 +114,19 @@ public class ProposalConversionServiceTests
         var proposal = await _db.Proposals.SingleAsync();
         proposal.Status.Should().Be(ProposalStatus.Converted);
         proposal.ConvertedActivityId.Should().Be(activity.Id);
+    }
+
+    [Test]
+    public async Task Convert_NotifiesTheInterestedPeopleButNotTheOrganizer()
+    {
+        var proposalId = await CreateProposalAsync();
+        await AnswerAsync(proposalId, _available, Chosen);
+        await AnswerAsync(proposalId, _busy, Chosen.AddDays(1));
+
+        await _conversion.ConvertAsync(proposalId, _organizer.Id, Details(Chosen, At(Chosen)));
+
+        _notifications.Sent.Should().OnlyContain(n => n.Type == NotificationType.ProposalConfirmed);
+        _notifications.Sent.Select(n => n.UserId.ToString()).Should().BeEquivalentTo(_available.Id, _busy.Id);
     }
 
     [Test]
@@ -186,6 +207,17 @@ public class ProposalConversionServiceTests
         result.IsSuccess.Should().BeFalse();
         _db.Activities.Should().BeEmpty();
         (await _db.Proposals.SingleAsync()).Status.Should().Be(ProposalStatus.Open);
+    }
+
+    private sealed class RecordingDispatcher : INotificationDispatcher
+    {
+        public List<(Guid UserId, NotificationType Type)> Sent { get; } = [];
+
+        public Task DispatchNotificationAsync(Guid userId, NotificationType type, Dictionary<string, string> data)
+        {
+            Sent.Add((userId, type));
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class NoFiles : IFileService
