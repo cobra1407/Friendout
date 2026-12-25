@@ -46,6 +46,7 @@ public static class DependencyInjection
         services.AddScoped<IEquipmentListService, EquipmentListService>();
         services.AddScoped<IParticipantService, ParticipantService>();
         services.AddScoped<IProposalService, ProposalService>();
+        services.AddScoped<IProposalConversionService, ProposalConversionService>();
         services.AddScoped<ICommentService, CommentService>();
         services.AddScoped<IAccountDeletionService, AccountDeletionService>();
         services.AddScoped<IMcpAccessTokenService, McpAccessTokenService>();
