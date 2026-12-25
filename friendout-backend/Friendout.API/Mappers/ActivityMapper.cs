@@ -24,7 +24,7 @@ namespace friendout_backend.Mappers
             return value.Trim();
         }
 
-        private static List<string> NormalizeEquipmentNames(List<string>? values)
+        internal static List<string> NormalizeEquipmentNames(List<string>? values)
         {
             if (values is null || values.Count == 0)
             {
@@ -48,7 +48,7 @@ namespace friendout_backend.Mappers
             return baseDate.Date.Add(parsedTime);
         }
 
-        private static List<CreateSubActivityDto> NormalizeSubActivities(
+        internal static List<CreateSubActivityDto> NormalizeSubActivities(
             DateTime activityStartAt,
             List<CreateSubActivityRequest> values)
         {

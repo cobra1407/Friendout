@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+    convertProposal,
     createProposal,
     deleteProposal,
     getProposalBestDates,
@@ -7,6 +8,7 @@ import {
     getProposals,
     setProposalInterest,
     submitProposalAvailabilities,
+    type ConvertProposalPayload,
     type CreateProposalPayload,
 } from "@/features/proposal/api/proposal.api";
 import type { Proposal, ProposalAvailabilityDay } from "@/features/proposal/types/proposal.type";
@@ -61,6 +63,20 @@ export function useDeleteProposal() {
         onSuccess: (_, id) => {
             qc.removeQueries({ queryKey: proposalKey(id) });
             qc.invalidateQueries({ queryKey: PROPOSALS_KEY, exact: true });
+        },
+    });
+}
+
+/** Turns the proposal into an activity: it leaves the ideas and joins the activities. */
+export function useConvertProposal(id: string) {
+    const qc = useQueryClient();
+
+    return useMutation({
+        mutationFn: (payload: ConvertProposalPayload) => convertProposal(id, payload),
+        onSuccess: () => {
+            qc.invalidateQueries({ queryKey: PROPOSALS_KEY, exact: true });
+            qc.invalidateQueries({ queryKey: proposalKey(id), exact: true });
+            qc.invalidateQueries({ queryKey: ["activities"] });
         },
     });
 }

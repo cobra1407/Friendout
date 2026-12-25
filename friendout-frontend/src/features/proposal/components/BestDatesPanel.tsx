@@ -1,15 +1,19 @@
+import { useState } from "react";
 import { CalendarCheck, PartyPopper, Trophy } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getTranslation } from "@/i18n";
+import { ConfirmDateModal } from "@/features/proposal/components/ConfirmDateModal";
 import { useProposalBestDates } from "@/features/proposal/hooks/useProposals";
+import type { Proposal, ProposalDateSuggestion } from "@/features/proposal/types/proposal.type";
 import { dayPartsLabel, formatDay } from "@/features/proposal/utils/proposalDates";
 
 /** How many people must have given their availabilities before any date can be computed. */
 const PEOPLE_NEEDED = 2;
 
 interface BestDatesPanelProps {
-    proposalId: string;
+    proposal: Proposal;
     /** Only the organizer of an open proposal can ask for the best dates. */
     enabled: boolean;
     /** Interested people who gave their availabilities. */
@@ -18,8 +22,9 @@ interface BestDatesPanelProps {
 }
 
 /** The best dates for the organizer: the answer first, who is behind it on demand. */
-export function BestDatesPanel({ proposalId, enabled, answeredCount, interestedCount }: BestDatesPanelProps) {
-    const { data: suggestions, isLoading, isError } = useProposalBestDates(proposalId, enabled);
+export function BestDatesPanel({ proposal, enabled, answeredCount, interestedCount }: BestDatesPanelProps) {
+    const { data: suggestions, isLoading, isError } = useProposalBestDates(proposal.id, enabled);
+    const [chosen, setChosen] = useState<ProposalDateSuggestion | null>(null);
 
     if (!enabled) return null;
 
@@ -118,9 +123,23 @@ export function BestDatesPanel({ proposalId, enabled, answeredCount, interestedC
                                 )}
                             </div>
                         </details>
+
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant={index === 0 ? "default" : "outline"}
+                            className="mt-3 w-full cursor-pointer"
+                            onClick={() => setChosen(suggestion)}
+                        >
+                            {getTranslation("proposal.best_dates_choose")}
+                        </Button>
                     </div>
                 ))}
             </CardContent>
+
+            {chosen && (
+                <ConfirmDateModal proposal={proposal} suggestion={chosen} onClose={() => setChosen(null)} />
+            )}
         </Card>
     );
 }

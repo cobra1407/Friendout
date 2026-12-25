@@ -1,6 +1,6 @@
-using System;
 using System.Threading.Tasks;
 using Friendout.Domain.DTOs.Activity;
+using Friendout.Domain.DTOs.Proposal;
 using Friendout.Infrastructure.Services;
 
 namespace Friendout.Infrastructure.Interfaces;
@@ -17,8 +17,7 @@ public interface IProposalConversionService
     /// </summary>
     /// <param name="proposalId">The proposal identifier.</param>
     /// <param name="userId">The identifier of the requesting user, who must be the organizer.</param>
-    /// <param name="date">The chosen day, as picked in the availabilities.</param>
-    /// <param name="startAt">The start of the activity (UTC) on that day.</param>
+    /// <param name="details">The chosen date and time, and what the proposal is missing.</param>
     /// <returns>The created activity, or a failure.</returns>
-    Task<ServiceResult<ActivityDto>> ConvertAsync(string proposalId, string userId, DateOnly date, DateTime startAt);
+    Task<ServiceResult<ActivityDto>> ConvertAsync(string proposalId, string userId, ConvertProposalDto details);
 }

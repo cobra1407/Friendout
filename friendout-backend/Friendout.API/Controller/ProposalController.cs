@@ -195,7 +195,21 @@ public class ProposalController : ControllerBase
         if (string.IsNullOrEmpty(userId))
             return Unauthorized("User ID not found in token");
 
-        var result = await _conversionService.ConvertAsync(proposalId, userId, request.Date!.Value, request.StartAt!.Value);
+        var dto = new ConvertProposalDto
+        {
+            Date = request.Date!.Value,
+            StartAt = request.StartAt!.Value,
+            Description = request.Description,
+            Address = request.Address,
+            MapLink = request.MapLink,
+            VirtualUrl = request.VirtualUrl,
+            ChannelName = request.ChannelName,
+            EstimatedPrice = request.EstimatedPrice,
+            MaxParticipants = request.MaxParticipants,
+            RequiredEquipmentNames = ActivityMapper.NormalizeEquipmentNames(request.RequiredEquipmentNames),
+            SubActivities = ActivityMapper.NormalizeSubActivities(request.StartAt!.Value, request.SubActivities ?? [])
+        };
+        var result = await _conversionService.ConvertAsync(proposalId, userId, dto);
         return result.IsSuccess ? Ok(result.Data) : ToErrorResult(result.ErrorMessage);
     }
 

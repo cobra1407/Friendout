@@ -1,3 +1,4 @@
+import type { toSubActivityFields } from "@/features/activity/api/activity.api";
 import api from "@/lib/api/api";
 import { LocalisationType, type Localisation } from "@/features/localisation/types/localisation.type";
 import { pickLocalisation } from "@/features/localisation/utils/localisation.utils";
@@ -24,6 +25,21 @@ export interface CreateProposalPayload {
     images: File[];
 }
 
+/** The chosen date and time, plus what the proposal is missing to become an activity. */
+export interface ConvertProposalPayload {
+    date: string;
+    startAt: Date;
+    description?: string;
+    address?: string;
+    mapLink?: string;
+    virtualUrl?: string;
+    channelName?: string;
+    estimatedPrice?: number;
+    maxParticipants?: number;
+    requiredEquipmentNames?: string[];
+    subActivities?: ReturnType<typeof toSubActivityFields>[];
+}
+
 // The API writes the day parts as text ("WholeDay", "Morning, Evening"): converted to flags here.
 type ApiAvailabilityDay = Omit<ProposalAvailabilityDay, "dayParts"> & { dayParts: string | number };
 
@@ -47,18 +63,36 @@ const mapProposalFromApi = (proposal: ApiProposal): Proposal => ({
     })),
 });
 
-const appendLocalisationFields = (formData: FormData, localisation?: Localisation | null) => {
-    if (!localisation) return;
+export interface LocalisationFields {
+    address?: string;
+    mapLink?: string;
+    virtualUrl?: string;
+    channelName?: string;
+}
+
+/** The fields the API expects for a place: only those of its type, and only when filled. */
+export const toLocalisationFields = (localisation?: Localisation | null): LocalisationFields => {
+    const fields: LocalisationFields = {};
+    if (!localisation) return fields;
 
     if (localisation.type === LocalisationType.Address) {
-        if (localisation.address?.trim()) formData.append("Address", localisation.address.trim());
+        if (localisation.address?.trim()) fields.address = localisation.address.trim();
     } else if (localisation.type === LocalisationType.MapLink) {
-        if (localisation.mapLink?.trim()) formData.append("MapLink", localisation.mapLink.trim());
+        if (localisation.mapLink?.trim()) fields.mapLink = localisation.mapLink.trim();
     } else if (localisation.type === LocalisationType.Virtual) {
         const virtualUrl = localisation.virtualUrl?.trim() || localisation.serverInfo?.trim();
-        if (virtualUrl) formData.append("VirtualUrl", virtualUrl);
-        if (localisation.channelName?.trim()) formData.append("ChannelName", localisation.channelName.trim());
+        if (virtualUrl) fields.virtualUrl = virtualUrl;
+        if (localisation.channelName?.trim()) fields.channelName = localisation.channelName.trim();
     }
+    return fields;
+};
+
+const appendLocalisationFields = (formData: FormData, localisation?: Localisation | null) => {
+    const { address, mapLink, virtualUrl, channelName } = toLocalisationFields(localisation);
+    if (address) formData.append("Address", address);
+    if (mapLink) formData.append("MapLink", mapLink);
+    if (virtualUrl) formData.append("VirtualUrl", virtualUrl);
+    if (channelName) formData.append("ChannelName", channelName);
 };
 
 const buildProposalFormData = (payload: CreateProposalPayload): FormData => {
@@ -113,6 +147,15 @@ export async function submitProposalAvailabilities(
 ): Promise<Proposal> {
     const response = await api.put<ApiProposal>(`/proposals/${id}/availabilities`, { days });
     return mapProposalFromApi(response.data);
+}
+
+/** Organizer only: creates the activity on the chosen day and closes the proposal. */
+export async function convertProposal(id: string, payload: ConvertProposalPayload): Promise<{ id: string }> {
+    const response = await api.post<{ id: string }>(`/proposals/${id}/convert`, {
+        ...payload,
+        startAt: payload.startAt.toISOString(),
+    });
+    return response.data;
 }
 
 /** Organizer only: the best dates (3 at most) from the answers given so far. */

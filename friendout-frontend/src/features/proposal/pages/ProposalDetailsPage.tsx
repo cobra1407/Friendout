@@ -32,11 +32,12 @@ interface BackHeaderProps {
     onBack: () => void;
     /** Shown in the breadcrumb once the proposal is loaded. */
     title?: string;
+    proposalId?: string;
     /** Only given to the organizer of an open proposal. */
     onDelete?: () => void;
 }
 
-const BackHeader = ({ onBack, title, onDelete }: BackHeaderProps) => (
+const BackHeader = ({ onBack, title, proposalId, onDelete }: BackHeaderProps) => (
     <header className="bg-background shadow-sm border-b">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div className="flex h-16 items-center justify-between gap-3">
@@ -51,7 +52,7 @@ const BackHeader = ({ onBack, title, onDelete }: BackHeaderProps) => (
                         items={[
                             { label: getTranslation("proposal.breadcrumb_home"), to: "/activities" },
                             { label: getTranslation("proposal.breadcrumb_root"), to: "/activities?scope=proposals" },
-                            { label: title, to: `/activities/proposals/${encodeURIComponent(title)}` },
+                            { label: title, to: `/activities/proposals/${proposalId}` },
                         ]}
                     />
                 )}
@@ -119,6 +120,7 @@ export const ProposalDetailsPage = () => {
                 <BackHeader
                     onBack={goBack}
                     title={proposal.title}
+                    proposalId={proposal.id}
                     onDelete={canDelete ? () => setConfirmDelete(true) : undefined}
                 />
             }
@@ -478,7 +480,7 @@ function ProposalContent({ proposal }: { proposal: Proposal }) {
             {/* Side column: the result for the organizer, and who is in. */}
             <aside className="min-w-0 space-y-6 lg:sticky lg:top-6 lg:self-start">
                 <BestDatesPanel
-                    proposalId={proposal.id}
+                    proposal={proposal}
                     enabled={proposal.isOrganizer && isOpen}
                     answeredCount={proposal.answeredCount}
                     interestedCount={proposal.interestedCount}

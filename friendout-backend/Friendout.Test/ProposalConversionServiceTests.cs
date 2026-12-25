@@ -81,6 +81,8 @@ public class ProposalConversionServiceTests
             proposalId, user.Id, [new ProposalAvailabilityDayDto { Date = day, DayParts = DayPart.WholeDay }]);
     }
 
+    private static ConvertProposalDto Details(DateOnly date, DateTime startAt) => new() { Date = date, StartAt = startAt };
+
     [Test]
     public async Task Convert_CreatesTheActivityAndRegistersTheInterestedPeople()
     {
@@ -88,7 +90,7 @@ public class ProposalConversionServiceTests
         await AnswerAsync(proposalId, _available, Chosen);
         await AnswerAsync(proposalId, _busy, Chosen.AddDays(1));
 
-        var result = await _conversion.ConvertAsync(proposalId, _organizer.Id, Chosen, At(Chosen));
+        var result = await _conversion.ConvertAsync(proposalId, _organizer.Id, Details(Chosen, At(Chosen)));
 
         result.IsSuccess.Should().BeTrue(result.ErrorMessage);
         var activity = await _db.Activities.SingleAsync();
@@ -107,11 +109,46 @@ public class ProposalConversionServiceTests
     }
 
     [Test]
+    public async Task Convert_WithoutDescription_AsksForOne()
+    {
+        // A description is optional on a proposal but required on an activity.
+        var created = await _proposals.CreateProposalAsync(
+            new CreateProposalDto { Title = "Bowling", Description = "", WindowStart = Today, WindowEnd = Today.AddDays(20) },
+            _organizer.Id);
+        created.IsSuccess.Should().BeTrue(created.ErrorMessage);
+
+        var details = Details(Chosen, At(Chosen));
+
+        var refused = await _conversion.ConvertAsync(created.Data.Id, _organizer.Id, details);
+        refused.ErrorMessage.Should().Be("proposal.error_description_required");
+
+        details.Description = "Une partie entre amis";
+        var result = await _conversion.ConvertAsync(created.Data.Id, _organizer.Id, details);
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        (await _db.Activities.SingleAsync()).Description.Should().Be("Une partie entre amis");
+    }
+
+    [Test]
+    public async Task Convert_RefusesACapBelowThePeopleAvailable()
+    {
+        var proposalId = await CreateProposalAsync();
+        await AnswerAsync(proposalId, _available, Chosen);
+        var details = Details(Chosen, At(Chosen));
+        details.MaxParticipants = 1;
+
+        var result = await _conversion.ConvertAsync(proposalId, _organizer.Id, details);
+
+        result.ErrorMessage.Should().Be("proposal.error_max_participants_too_low");
+        _db.Activities.Should().BeEmpty();
+    }
+
+    [Test]
     public async Task Convert_IsRefusedToSomeoneElseThanTheOrganizer()
     {
         var proposalId = await CreateProposalAsync();
 
-        var result = await _conversion.ConvertAsync(proposalId, _available.Id, Chosen, At(Chosen));
+        var result = await _conversion.ConvertAsync(proposalId, _available.Id, Details(Chosen, At(Chosen)));
 
         result.ErrorMessage.Should().Be("proposal.error_not_organizer");
         _db.Activities.Should().BeEmpty();
@@ -121,9 +158,9 @@ public class ProposalConversionServiceTests
     public async Task Convert_CannotBeDoneTwice()
     {
         var proposalId = await CreateProposalAsync();
-        await _conversion.ConvertAsync(proposalId, _organizer.Id, Chosen, At(Chosen));
+        await _conversion.ConvertAsync(proposalId, _organizer.Id, Details(Chosen, At(Chosen)));
 
-        var result = await _conversion.ConvertAsync(proposalId, _organizer.Id, Chosen, At(Chosen));
+        var result = await _conversion.ConvertAsync(proposalId, _organizer.Id, Details(Chosen, At(Chosen)));
 
         result.ErrorMessage.Should().Be("proposal.error_closed");
         _db.Activities.Should().ContainSingle();
@@ -134,7 +171,7 @@ public class ProposalConversionServiceTests
     {
         var proposalId = await CreateProposalAsync([Chosen]);
 
-        var result = await _conversion.ConvertAsync(proposalId, _organizer.Id, Chosen, At(Chosen));
+        var result = await _conversion.ConvertAsync(proposalId, _organizer.Id, Details(Chosen, At(Chosen)));
 
         result.ErrorMessage.Should().Be("proposal.error_day_excluded");
     }
@@ -144,7 +181,7 @@ public class ProposalConversionServiceTests
     {
         var proposalId = await CreateProposalAsync();
 
-        var result = await _conversion.ConvertAsync(proposalId, _organizer.Id, Today, DateTime.UtcNow.AddHours(-2));
+        var result = await _conversion.ConvertAsync(proposalId, _organizer.Id, Details(Today, DateTime.UtcNow.AddHours(-2)));
 
         result.IsSuccess.Should().BeFalse();
         _db.Activities.Should().BeEmpty();

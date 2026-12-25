@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Friendout.Domain.Context;
 using Friendout.Domain.DTOs.Activity;
+using Friendout.Domain.DTOs.Proposal;
 using Friendout.Domain.Enums;
 using Friendout.Domain.Models;
 using Friendout.Infrastructure.Enums;
@@ -45,10 +46,13 @@ public class ProposalConversionService : IProposalConversionService
     }
 
     /// <inheritdoc />
-    public async Task<ServiceResult<ActivityDto>> ConvertAsync(string proposalId, string userId, DateOnly date, DateTime startAt)
+    public async Task<ServiceResult<ActivityDto>> ConvertAsync(string proposalId, string userId, ConvertProposalDto details)
     {
         try
         {
+            var date = details.Date;
+            var startAt = details.StartAt;
+
             var proposal = await _db.Proposals
                 .Include(p => p.Localisation)
                 .Include(p => p.ExcludedDays)
@@ -73,10 +77,23 @@ public class ProposalConversionService : IProposalConversionService
             if (Math.Abs(DateOnly.FromDateTime(startAt).DayNumber - date.DayNumber) > 1)
                 return Failure("proposal.error_day_outside_window");
 
+            // A description is optional on a proposal but required on an activity.
+            if (string.IsNullOrWhiteSpace(proposal.Description) && string.IsNullOrWhiteSpace(details.Description))
+                return Failure("proposal.error_description_required");
+
+            var givenPlaces = new[] { details.Address, details.MapLink, details.VirtualUrl };
+            if (givenPlaces.Count(p => !string.IsNullOrWhiteSpace(p)) > 1)
+                return Failure("proposal.error_localisation_single_type");
+
+            // Everyone free that day is registered as participating: the cap cannot be lower.
+            var participating = proposal.Interests.Count(i => i.IsInterested && IsAvailable(proposal, i, date));
+            if (details.MaxParticipants < participating)
+                return Failure("proposal.error_max_participants_too_low");
+
             // The activity gets its own copy of the cover: deleting one must not break the other.
             await using var cover = OpenCover(proposal);
 
-            var created = await _activityService.CreateActivityAsync(BuildActivity(proposal, startAt, cover), userId);
+            var created = await _activityService.CreateActivityAsync(BuildActivity(proposal, details, startAt, cover), userId);
             if (!created.IsSuccess)
                 return created;
 
@@ -84,14 +101,11 @@ public class ProposalConversionService : IProposalConversionService
 
             foreach (var interest in proposal.Interests.Where(i => i.IsInterested))
             {
-                var isAvailable = interest.UserId == proposal.CreatedBy
-                    || interest.Availabilities.Any(a => a.Date == date);
-
                 _db.UserParticipation.Add(new UserParticipation
                 {
                     ActivityId = activityId,
                     UserId = interest.UserId,
-                    Status = isAvailable ? ParticipationStatus.Participating : ParticipationStatus.Maybe
+                    Status = IsAvailable(proposal, interest, date) ? ParticipationStatus.Participating : ParticipationStatus.Maybe
                 });
             }
 
@@ -123,21 +137,38 @@ public class ProposalConversionService : IProposalConversionService
         return File.Exists(path) ? File.OpenRead(path) : null;
     }
 
-    private static CreateActivityDto BuildActivity(Proposal proposal, DateTime startAt, FileStream? cover)
-        => new()
+    /// <summary>The organizer picked the date, so they are available even without having said so.</summary>
+    private static bool IsAvailable(Proposal proposal, ProposalInterest interest, DateOnly date)
+        => interest.UserId == proposal.CreatedBy || interest.Availabilities.Any(a => a.Date == date);
+
+    /// <summary>An activity has no link field, so the proposal's link is kept at the end of the text.</summary>
+    private static string BuildDescription(Proposal proposal, ConvertProposalDto details)
+    {
+        var text = string.IsNullOrWhiteSpace(proposal.Description) ? details.Description!.Trim() : proposal.Description;
+        return proposal.LinkUrl is null ? text : $"{text}\n\n{proposal.LinkUrl}";
+    }
+
+    private static CreateActivityDto BuildActivity(
+        Proposal proposal, ConvertProposalDto details, DateTime startAt, FileStream? cover)
+    {
+        // The proposal's own place wins: what was given only fills a missing one.
+        var place = proposal.Localisation;
+
+        return new CreateActivityDto
         {
             Title = proposal.Title,
-            // An activity has no link field: the proposal's link is kept at the end of the text.
-            Description = proposal.LinkUrl is null
-                ? proposal.Description
-                : $"{proposal.Description}\n\n{proposal.LinkUrl}",
+            Description = BuildDescription(proposal, details),
+            EstimatedPrice = details.EstimatedPrice,
+            MaxParticipants = details.MaxParticipants,
+            RequiredEquipmentNames = details.RequiredEquipmentNames,
+            SubActivities = details.SubActivities,
             StartAt = startAt,
             EndAt = startAt,
             Time = startAt.ToString("HH:mm", CultureInfo.InvariantCulture),
-            Address = proposal.Localisation?.Address,
-            MapLink = proposal.Localisation?.MapLink,
-            VirtualUrl = proposal.Localisation?.VirtualUrl,
-            ChannelName = proposal.Localisation?.ChannelName,
+            Address = place is null ? details.Address : place.Address,
+            MapLink = place is null ? details.MapLink : place.MapLink,
+            VirtualUrl = place is null ? details.VirtualUrl : place.VirtualUrl,
+            ChannelName = place is null ? details.ChannelName : place.ChannelName,
             ActivityImage = cover is null
                 ? null
                 : new FileUpload
@@ -148,4 +179,5 @@ public class ProposalConversionService : IProposalConversionService
                     Stream = cover
                 }
         };
+    }
 }
