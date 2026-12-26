@@ -1,10 +1,10 @@
 import { Button } from '@/components/ui/button';
-import { PageBreadcrumb } from '@/components/PageBreadcrumb';
 import { ArrowLeft, Share2, Edit, Trash2, Calendar, MoreHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
 import { shareLink } from '@/lib/share';
 import { getTranslation } from '@/i18n';
 import { downloadIcs, getGoogleCalendarUrl, getOutlookCalendarUrl } from '@/lib/utils/calendar.utils';
+import outlookLogo from '@/assets/images/outlook.svg';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { getOrCreateShareLink } from '@/features/activity/api/activityShare.api';
 import {
@@ -87,15 +87,6 @@ export default function ActivityHeader({ activity, currentUserId, onBack, onEdit
                             {activity.title}
                         </h1>
                     </div>
-
-                    <PageBreadcrumb
-                        className="hidden sm:flex flex-1 justify-center min-w-0 overflow-hidden px-4"
-                        items={[
-                            { label: getTranslation('proposal.breadcrumb_home'), to: '/activities' },
-                            { label: getTranslation('proposal.chip_activities'), to: '/activities?scope=activities' },
-                            { label: activity.title },
-                        ]}
-                    />
 
                     {/* Actions */}
                     <div className="flex items-center gap-2 shrink-0 lg:justify-self-end">
@@ -191,7 +182,7 @@ export default function ActivityHeader({ activity, currentUserId, onBack, onEdit
                                             className="flex items-center gap-3 w-full rounded-lg p-2.5 hover:bg-muted transition-colors text-left cursor-pointer"
                                         >
                                             <div className="w-8 h-8 rounded-md bg-[#0078D4] flex items-center justify-center shrink-0">
-                                                <img src="https://outlook.com/favicon.ico" alt="Outlook" className="w-4 h-4" />
+                                                <img src={outlookLogo} alt="Outlook" className="w-4 h-4 brightness-0 invert" />
                                             </div>
                                             <div>
                                                 <p className="text-sm font-medium">Outlook</p>
