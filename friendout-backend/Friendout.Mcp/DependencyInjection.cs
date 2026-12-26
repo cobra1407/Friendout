@@ -20,7 +20,8 @@ public static class DependencyInjection
             .WithHttpTransport()
             .AddAuthorizationFilters()
             .WithTools<ActivityTools>()
-            .WithTools<EquipmentTools>();
+            .WithTools<EquipmentTools>()
+            .WithTools<ProposalTools>();
 
         // One instance for the whole app: it holds the per-user write counters.
         services.AddSingleton(_ => new McpWriteThrottle());

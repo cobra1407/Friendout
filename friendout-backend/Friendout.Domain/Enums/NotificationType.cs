@@ -39,5 +39,12 @@ public enum NotificationType
 
     /// <summary>Triggered when an account deletion has been scheduled. Carries the date and the
     /// cancellation link.</summary>
-    AccountDeletionScheduled
+    AccountDeletionScheduled,
+
+    /// <summary>Triggered for the interested people when a proposal gets its date and becomes an
+    /// activity.</summary>
+    ProposalConfirmed,
+
+    /// <summary>A proposal the person is interested in changed in a way that concerns them.</summary>
+    ProposalModified
 }

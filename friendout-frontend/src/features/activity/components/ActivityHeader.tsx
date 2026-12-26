@@ -1,6 +1,8 @@
 import { Button } from '@/components/ui/button';
+import { PageBreadcrumb } from '@/components/PageBreadcrumb';
 import { ArrowLeft, Share2, Edit, Trash2, Calendar, MoreHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
+import { shareLink } from '@/lib/share';
 import { getTranslation } from '@/i18n';
 import { downloadIcs, getGoogleCalendarUrl, getOutlookCalendarUrl } from '@/lib/utils/calendar.utils';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -33,53 +35,12 @@ interface ActivityHeaderProps {
 
 export default function ActivityHeader({ activity, currentUserId, onBack, onEdit, onDelete }: ActivityHeaderProps) {
     const handleShare = () => {
-        const copyToClipboard = (text: string) => {
-            // navigator.clipboard requires HTTPS or localhost.
-            // On plain HTTP (Docker without TLS), use the legacy execCommand fallback.
-            if (navigator.clipboard) {
-                navigator.clipboard.writeText(text)
-                    .then(() => toast.success(getTranslation('activity.link_copied')))
-                    .catch(() => execCommandCopy(text));
-            } else {
-                execCommandCopy(text);
-            }
-        };
-
-        const execCommandCopy = (text: string) => {
-            const textarea = document.createElement('textarea');
-            textarea.value = text;
-            textarea.style.position = 'fixed';
-            textarea.style.opacity = '0';
-            document.body.appendChild(textarea);
-            textarea.focus();
-            textarea.select();
-            document.execCommand('copy');
-            document.body.removeChild(textarea);
-            toast.success(getTranslation('activity.link_copied'));
-        };
-
-        const doShare = (publicUrl: string) => {
-            if (navigator.share) {
-                navigator.share({
-                    title: activity.title,
-                    text: activity.title,
-                    url: publicUrl,
-                }).catch((err) => {
-                    if (err?.name !== 'AbortError') {
-                        copyToClipboard(publicUrl);
-                    }
-                });
-            } else {
-                copyToClipboard(publicUrl);
-            }
-        };
-
         // The public link is what gets shared (anyone can view it without an account,
         // Komoot-style) — generated on first use, then reused every time after.
         getOrCreateShareLink(activity.id)
             .then(({ shareToken }) => {
                 const publicUrl = `${window.location.origin}/share/${shareToken}`;
-                setTimeout(() => doShare(publicUrl), 0);
+                setTimeout(() => shareLink(activity.title, publicUrl), 0);
             })
             .catch(() => {
                 toast.error(getTranslation('activity.share_link_error'));
@@ -110,7 +71,8 @@ export default function ActivityHeader({ activity, currentUserId, onBack, onEdit
     return (
         <header className="bg-background shadow-sm border-b">
             <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div className="flex items-center justify-between h-16 gap-2">
+                {/* The back button and the actions keep their size; the breadcrumb takes what is left and truncates a long title instead of pushing the rest. */}
+                <div className="flex items-center justify-between h-16 gap-2 lg:grid lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-4">
                     {/* Title + Back button */}
                     <div className="flex items-center gap-2 min-w-0">
                         <Button
@@ -121,13 +83,22 @@ export default function ActivityHeader({ activity, currentUserId, onBack, onEdit
                             <ArrowLeft className="w-4 h-4" />
                             <span className="hidden sm:inline">{getTranslation('common.back')}</span>
                         </Button>
-                        <h1 className="text-xl font-semibold truncate" title={activity.title}>
+                        <h1 className="text-xl font-semibold truncate sm:hidden" title={activity.title}>
                             {activity.title}
                         </h1>
                     </div>
 
+                    <PageBreadcrumb
+                        className="hidden sm:flex flex-1 justify-center min-w-0 overflow-hidden px-4"
+                        items={[
+                            { label: getTranslation('proposal.breadcrumb_home'), to: '/activities' },
+                            { label: getTranslation('proposal.chip_activities'), to: '/activities?scope=activities' },
+                            { label: activity.title },
+                        ]}
+                    />
+
                     {/* Actions */}
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex items-center gap-2 shrink-0 lg:justify-self-end">
 
                         {/* ── Mobile : everything in a single ⋯ dropdown ── */}
                         <div className="flex sm:hidden">

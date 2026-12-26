@@ -1,5 +1,5 @@
 import '@/App.css'
-import { BrowserRouter, Route, Routes } from 'react-router'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { Error404Page } from '@/features/error'
 import { ProtectedRoutes } from '@/features/auth'
 import { ThemeProvider } from '@/contexts/ThemeContext'
@@ -19,7 +19,11 @@ import EquipmentListsPage from '@/features/equipmentList/pages/EquipmentListsPag
 import PublicActivityPage from '@/features/activity/pages/PublicActivityPage'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useLocaleStore } from '@/i18n/locale.store'
+import { CreateProposalPage } from '@/features/proposal/pages/CreateProposalPage'
+import { ProposalDetailsPage } from '@/features/proposal/pages/ProposalDetailsPage'
+import { EditProposalPage } from '@/features/proposal/pages/EditProposalPage'
 import { useRealtimeConnection } from '@/features/realtime/hooks/useRealtimeConnection'
+import { useRealtimeProposals } from '@/features/realtime/hooks/useRealtimeProposals'
 
 const queryClient = new QueryClient()
 
@@ -40,6 +44,7 @@ function App() {
 
     // Starts/stops the shared SignalR connection
     useRealtimeConnection();
+    useRealtimeProposals(queryClient);
 
     // Subscribing here (even unused) forces a re-render of the whole tree when the
     // locale changes, so every getTranslation() call site picks up the new language
@@ -62,6 +67,11 @@ function App() {
                             <Route path="/activities/createActivity" element={<CreateActivityPage />} />
                             <Route path="/activities/:id/edit" element={<EditActivityPage />} />
                             <Route path="/activities/:id" element={<ActivityDetailsPage />} />
+                            {/* The ideas now live on the home page. */}
+                            <Route path="/proposals" element={<Navigate to="/activities" replace />} />
+                            <Route path="/proposals/create" element={<CreateProposalPage />} />
+                            <Route path="/proposals/:id" element={<ProposalDetailsPage />} />
+                            <Route path="/proposals/:id/edit" element={<EditProposalPage />} />
                             <Route path="/admin" element={<AdminPage />} />
                             <Route path="/preferences" element={<PreferencesPage />} />
                             <Route path="/equipment" element={<EquipmentListsPage />} />

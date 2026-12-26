@@ -51,6 +51,9 @@ public class ActivitiesHubNotifier : IActivitiesHubNotifier
         SafeSend(() => _hub.Clients.Group(ActivitiesHub.ActivityGroupName(activityId)).SendAsync("ParticipantsChanged", participants),
             nameof(NotifyParticipantsChangedAsync));
 
+    public Task NotifyProposalChangedAsync(string proposalId) =>
+        SafeSend(() => _hub.Clients.All.SendAsync("ProposalChanged", proposalId), nameof(NotifyProposalChangedAsync));
+
     public Task NotifyUserAsync(string userId, NotificationType type, Dictionary<string, string> data) =>
         SafeSend(() => _hub.Clients.User(userId).SendAsync("NotificationReceived", new { type = type.ToString(), data }),
             nameof(NotifyUserAsync));

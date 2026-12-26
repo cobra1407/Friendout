@@ -5,6 +5,9 @@ export const MCP_SCOPES = [
     "JoinActivities",
     "ReadEquipmentLists",
     "WriteEquipmentLists",
+    "ReadProposals",
+    "CreateProposals",
+    "AnswerProposals",
 ] as const
 
 export type McpScope = (typeof MCP_SCOPES)[number]

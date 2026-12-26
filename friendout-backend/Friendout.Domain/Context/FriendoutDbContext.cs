@@ -37,6 +37,11 @@ namespace Friendout.Domain.Context
         public DbSet<UserNotification> UserNotifications { get; set; }
         public DbSet<AccountDeletionRequest> AccountDeletionRequests { get; set; }
         public DbSet<McpAccessToken> McpAccessTokens { get; set; }
+        public DbSet<Proposal> Proposals { get; set; }
+        public DbSet<ProposalInterest> ProposalInterests { get; set; }
+        public DbSet<ProposalAvailability> ProposalAvailabilities { get; set; }
+        public DbSet<ProposalImage> ProposalImages { get; set; }
+        public DbSet<ProposalExcludedDay> ProposalExcludedDays { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -328,6 +333,92 @@ namespace Friendout.Domain.Context
             {
                 entity.HasIndex(e => e.Email);
                 entity.HasIndex(e => e.Status);
+            });
+
+            modelBuilder.Entity<Proposal>(entity =>
+            {
+                entity.HasIndex(e => e.CreatedBy);
+                entity.HasIndex(e => e.Status);
+                entity.Property(e => e.Status).HasConversion<string>().HasMaxLength(32);
+
+                // Cascade: a proposal without its organizer can never be confirmed, so it goes
+                // with the account (unlike activities, which other participants count on).
+                entity.HasOne(e => e.Creator)
+                    .WithMany()
+                    .HasForeignKey(e => e.CreatedBy)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                // SetNull: deleting the resulting activity must not delete the proposal's history.
+                entity.HasOne(e => e.ConvertedActivity)
+                    .WithMany()
+                    .HasForeignKey(e => e.ConvertedActivityId)
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                // SetNull: the proposal outlives its place; the service removes the orphaned
+                // localisation row when it deletes the proposal.
+                entity.HasOne(e => e.Localisation)
+                    .WithMany()
+                    .HasForeignKey(e => e.LocalisationId)
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                entity.HasMany(e => e.Images)
+                    .WithOne(e => e.Proposal)
+                    .HasForeignKey(e => e.ProposalId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasMany(e => e.Interests)
+                    .WithOne(e => e.Proposal)
+                    .HasForeignKey(e => e.ProposalId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasMany(e => e.ExcludedDays)
+                    .WithOne(e => e.Proposal)
+                    .HasForeignKey(e => e.ProposalId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<ProposalExcludedDay>(entity =>
+            {
+                // A day is excluded once per proposal.
+                entity.HasIndex(e => new { e.ProposalId, e.Date }).IsUnique();
+            });
+
+            modelBuilder.Entity<ProposalInterest>(entity =>
+            {
+                // One answer per user and proposal.
+                entity.HasIndex(e => new { e.ProposalId, e.UserId }).IsUnique();
+                entity.HasIndex(e => e.UserId);
+
+                entity.HasOne(e => e.User)
+                    .WithMany()
+                    .HasForeignKey(e => e.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasMany(e => e.Availabilities)
+                    .WithOne(e => e.Interest)
+                    .HasForeignKey(e => e.InterestId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<ProposalImage>(entity =>
+            {
+                // An image appears once per proposal; the position is not unique so images
+                // can be reordered without transient collisions.
+                entity.HasIndex(e => new { e.ProposalId, e.ImageId }).IsUnique();
+                entity.HasIndex(e => new { e.ProposalId, e.SortOrder });
+
+                // Cascade removes the link when the image is deleted. The reverse is the
+                // service's job: deleting a proposal must also delete its images and files.
+                entity.HasOne(e => e.Image)
+                    .WithMany()
+                    .HasForeignKey(e => e.ImageId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<ProposalAvailability>(entity =>
+            {
+                // One row per user and day.
+                entity.HasIndex(e => new { e.InterestId, e.Date }).IsUnique();
             });
 
             // Seed default access restriction settings.

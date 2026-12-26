@@ -9,9 +9,9 @@ namespace friendout_backend.Extensions;
 public static class QuartzExtensions
 {
     /// <summary>
-    /// Registers Quartz and the three scheduled jobs: the activity reminders (every hour on the
-    /// hour), the cleanup of orphaned activities (daily at 3:30 AM) and the scheduled account
-    /// deletions (every hour at quarter past). On shutdown, running jobs are allowed to finish.
+    /// Registers Quartz and the four scheduled jobs: the activity reminders (every hour on the
+    /// hour), the cleanup of orphaned activities (daily at 3:30 AM), the scheduled account
+    /// deletions (every hour at quarter past) and the expiration of proposals (every hour at :45). On shutdown, running jobs are allowed to finish.
     /// </summary>
     public static IServiceCollection AddAppQuartz(this IServiceCollection services)
     {
@@ -46,6 +46,16 @@ public static class QuartzExtensions
                     .ForJob(accountDeletionJobKey)
                     .WithIdentity("ScheduledAccountDeletion-trigger")
                     .WithCronSchedule("0 15 * * * ?") // every hour at quarter past
+                );
+
+                var proposalExpirationJobKey = new JobKey("ProposalExpiration");
+
+                q.AddJob<ProposalExpirationJob>(opts => opts.WithIdentity(proposalExpirationJobKey));
+
+                q.AddTrigger(opts => opts
+                    .ForJob(proposalExpirationJobKey)
+                    .WithIdentity("ProposalExpiration-trigger")
+                    .WithCronSchedule("0 45 * * * ?") // every hour at :45
                 );
             })
             .AddQuartzHostedService(options =>

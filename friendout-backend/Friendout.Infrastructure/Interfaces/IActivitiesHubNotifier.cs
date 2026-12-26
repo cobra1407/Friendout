@@ -41,6 +41,12 @@ public interface IActivitiesHubNotifier
     /// </summary>
     Task NotifyParticipantsChangedAsync(string activityId, UserActivityParticipantsDto participants);
 
+    /// <summary>
+    /// Tells every connected client that a proposal was created, changed or removed. Only the id is
+    /// sent: what a proposal shows depends on who is looking, so each client fetches its own view.
+    /// </summary>
+    Task NotifyProposalChangedAsync(string proposalId);
+
     /// <summary>Pushes a live notification to a specific user (complements the persisted in-app notification).</summary>
     Task NotifyUserAsync(string userId, NotificationType type, Dictionary<string, string> data);
 }
