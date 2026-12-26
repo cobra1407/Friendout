@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Outlook">
+  <!-- White envelope glyph, designed to sit on the brand-blue (#0078D4) tile -->
+  <rect x="3.5" y="8.5" width="25" height="15" rx="2.5" fill="#ffffff"/>
+  <path d="M5 10.5 L16 18 L27 10.5" fill="none" stroke="#0078D4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
