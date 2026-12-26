@@ -9,5 +9,7 @@
   "AccountDeleted": "Votre compte Friendout a été supprimé",
   "AccountDeletionRequested": "Confirmez la suppression de votre compte Friendout",
   "AccountDeletionScheduled": "La suppression de votre compte Friendout est programmée",
+  "ProposalConfirmed": "La date est fixée pour « {{ActivityName}} »",
+  "ProposalModified": "La proposition « {{ActivityName}} » a changé",
   "General": "Notification de Friendout"
 }

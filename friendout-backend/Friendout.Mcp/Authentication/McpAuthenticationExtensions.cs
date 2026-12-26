@@ -34,6 +34,9 @@ public static class McpAuthenticationExtensions
             AddScopePolicy(options, McpAuthenticationDefaults.UpdateActivitiesPolicy, McpTokenScopes.UpdateActivities);
             AddScopePolicy(options, McpAuthenticationDefaults.ReadEquipmentListsPolicy, McpTokenScopes.ReadEquipmentLists);
             AddScopePolicy(options, McpAuthenticationDefaults.WriteEquipmentListsPolicy, McpTokenScopes.WriteEquipmentLists);
+            AddScopePolicy(options, McpAuthenticationDefaults.ReadProposalsPolicy, McpTokenScopes.ReadProposals);
+            AddScopePolicy(options, McpAuthenticationDefaults.CreateProposalsPolicy, McpTokenScopes.CreateProposals);
+            AddScopePolicy(options, McpAuthenticationDefaults.AnswerProposalsPolicy, McpTokenScopes.AnswerProposals);
         });
 
         return builder;

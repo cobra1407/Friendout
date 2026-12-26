@@ -14,6 +14,7 @@ Friendout already supports:
 - Activity creation, with public sharing via unguessable tokens
 - Optional maximum number of participants per activity (registration is refused once full, remaining spots are shown on cards and detail pages)
 - Sub-activities management
+- Proposals: float an idea (with images, an external link and an optional location) over a date range, collect interest and availabilities until a response deadline, see the best dates, then turn it into an activity with the available people already registered. Organizers can edit an open proposal, and interested people are notified of changes that concern them. Also exposed through the MCP server
 - Virtual locations management
 - Real-time updates via WebSockets
 - Access control & access requests (join requests for activities)
@@ -77,12 +78,9 @@ Listed in suggested priority order (based on dependencies between them, not fixe
 - Extends the existing access control system with more granular roles
 - Natural follow-up once visibility states above are in place
 
-### 📊 Proposals / Interest Polls
-- Let a user float an idea to a group without committing to a full activity yet
-- People react/vote to signal interest (e.g. "I'm in", "maybe", "not for me")
-- If interest is high enough, the proposal converts into a real activity, carrying over the interested people as initial participants
-- Complements the Draft status above: Draft = testing an idea alone, Proposal = testing an idea with the group
-- Needs: minimum interest threshold to suggest conversion (manual vs automatic)? Expiry date for a proposal? Can a proposal have a rough date range instead of a fixed date?
+### 📊 Proposals: Follow-ups
+- Cancel a proposal without deleting it
+- Public share link for a proposal
 
 ### 🚗 Transportation Coordination
 - Let participants indicate how they're getting there: car (as driver, with seats available), train, other

@@ -30,5 +30,14 @@ public sealed class NoopActivitiesHubNotifier : IActivitiesHubNotifier
 
     public Task NotifyParticipantsChangedAsync(string activityId, UserActivityParticipationDto participants) => Task.CompletedTask;
 
+    /// <summary>The proposals announced as changed, for the tests that check it.</summary>
+    public List<string> ChangedProposals { get; } = [];
+
+    public Task NotifyProposalChangedAsync(string proposalId)
+    {
+        ChangedProposals.Add(proposalId);
+        return Task.CompletedTask;
+    }
+
     public Task NotifyUserAsync(string userId, NotificationType type, Dictionary<string, string> data) => Task.CompletedTask;
 }

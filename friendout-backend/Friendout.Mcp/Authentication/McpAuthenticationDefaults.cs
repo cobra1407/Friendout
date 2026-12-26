@@ -28,4 +28,10 @@ public static class McpAuthenticationDefaults
     public const string ReadEquipmentListsPolicy = "Mcp.ReadEquipmentLists";
     /// <summary>Policy requiring the scope to create or change equipment lists.</summary>
     public const string WriteEquipmentListsPolicy = "Mcp.WriteEquipmentLists";
+    /// <summary>Policy requiring the scope to read proposals (and the best dates of one's own proposals).</summary>
+    public const string ReadProposalsPolicy = "Mcp.ReadProposals";
+    /// <summary>Policy requiring the scope to create proposals.</summary>
+    public const string CreateProposalsPolicy = "Mcp.CreateProposals";
+    /// <summary>Policy requiring the scope to answer proposals (interest and availabilities).</summary>
+    public const string AnswerProposalsPolicy = "Mcp.AnswerProposals";
 }

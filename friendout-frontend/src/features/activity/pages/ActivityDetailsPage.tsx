@@ -16,6 +16,7 @@ import { getTranslation } from "@/i18n";
 import { useOgMeta } from "@/lib/utils/useOgMeta";
 import api from "@/lib/api/api";
 import type { Comment } from "@/features/comment/types/comment.type";
+import { PageBreadcrumb } from "@/components/PageBreadcrumb";
 
 export const ActivityDetailsPage = () => {
     const navigate = useNavigate();
@@ -175,6 +176,15 @@ export const ActivityDetailsPage = () => {
                 />
             }
         >
+            <PageBreadcrumb
+                className="hidden sm:flex flex-1 justify-center min-w-0 overflow-hidden px-5"
+                items={[
+                    { label: getTranslation('proposal.breadcrumb_home'), to: '/activities' },
+                    { label: getTranslation('proposal.chip_activities'), to: '/activities?scope=activities' },
+                    { label: activityDetails.title },
+                ]}
+            />
+
             <ActivityDetailsContent
                 activity={activityDetails}
                 currentUserId={user?.userId}

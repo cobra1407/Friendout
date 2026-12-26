@@ -17,7 +17,7 @@ namespace Friendout.Domain.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
@@ -692,6 +692,202 @@ namespace Friendout.Domain.Migrations
                     b.ToTable("mcp_access_tokens");
                 });
 
+            modelBuilder.Entity("Friendout.Domain.Models.Proposal", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("varchar(191)")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ConvertedActivityId")
+                        .HasColumnType("varchar(191)")
+                        .HasColumnName("converted_activity_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(3)")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("varchar(191)")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("description");
+
+                    b.Property<string>("LinkUrl")
+                        .HasColumnType("varchar(500)")
+                        .HasColumnName("link_url");
+
+                    b.Property<string>("LocalisationId")
+                        .HasColumnType("varchar(191)")
+                        .HasColumnName("localisation_id");
+
+                    b.Property<DateTime>("ResponseDeadline")
+                        .HasColumnType("datetime(3)")
+                        .HasColumnName("response_deadline");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("varchar(191)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(3)")
+                        .HasColumnName("updated_at");
+
+                    b.Property<DateOnly>("WindowEnd")
+                        .HasColumnType("date")
+                        .HasColumnName("window_end");
+
+                    b.Property<DateOnly>("WindowStart")
+                        .HasColumnType("date")
+                        .HasColumnName("window_start");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConvertedActivityId");
+
+                    b.HasIndex("CreatedBy");
+
+                    b.HasIndex("LocalisationId");
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("proposals");
+                });
+
+            modelBuilder.Entity("Friendout.Domain.Models.ProposalAvailability", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("varchar(191)")
+                        .HasColumnName("id");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("date");
+
+                    b.Property<int>("DayParts")
+                        .HasColumnType("int")
+                        .HasColumnName("day_parts");
+
+                    b.Property<string>("InterestId")
+                        .IsRequired()
+                        .HasColumnType("varchar(191)")
+                        .HasColumnName("interest_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InterestId", "Date")
+                        .IsUnique();
+
+                    b.ToTable("proposal_availabilities");
+                });
+
+            modelBuilder.Entity("Friendout.Domain.Models.ProposalExcludedDay", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("varchar(191)")
+                        .HasColumnName("id");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("date");
+
+                    b.Property<string>("ProposalId")
+                        .IsRequired()
+                        .HasColumnType("varchar(191)")
+                        .HasColumnName("proposal_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProposalId", "Date")
+                        .IsUnique();
+
+                    b.ToTable("proposal_excluded_days");
+                });
+
+            modelBuilder.Entity("Friendout.Domain.Models.ProposalImage", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("varchar(191)")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ImageId")
+                        .IsRequired()
+                        .HasColumnType("varchar(191)")
+                        .HasColumnName("image_id");
+
+                    b.Property<string>("ProposalId")
+                        .IsRequired()
+                        .HasColumnType("varchar(191)")
+                        .HasColumnName("proposal_id");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int")
+                        .HasColumnName("sort_order");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ImageId");
+
+                    b.HasIndex("ProposalId", "ImageId")
+                        .IsUnique();
+
+                    b.HasIndex("ProposalId", "SortOrder");
+
+                    b.ToTable("proposal_images");
+                });
+
+            modelBuilder.Entity("Friendout.Domain.Models.ProposalInterest", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("varchar(191)")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime?>("AvailabilitySubmittedAt")
+                        .HasColumnType("datetime(3)")
+                        .HasColumnName("availability_submitted_at");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(3)")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("IsInterested")
+                        .HasColumnType("tinyint(1)")
+                        .HasColumnName("is_interested");
+
+                    b.Property<string>("ProposalId")
+                        .IsRequired()
+                        .HasColumnType("varchar(191)")
+                        .HasColumnName("proposal_id");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(3)")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("varchar(191)")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("ProposalId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("proposal_interests");
+                });
+
             modelBuilder.Entity("Friendout.Domain.Models.RefreshToken", b =>
                 {
                     b.Property<string>("Token")
@@ -1171,6 +1367,91 @@ namespace Friendout.Domain.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Friendout.Domain.Models.Proposal", b =>
+                {
+                    b.HasOne("Friendout.Domain.Models.Activity", "ConvertedActivity")
+                        .WithMany()
+                        .HasForeignKey("ConvertedActivityId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Friendout.Domain.Models.User", "Creator")
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Friendout.Domain.Models.Localisation", "Localisation")
+                        .WithMany()
+                        .HasForeignKey("LocalisationId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("ConvertedActivity");
+
+                    b.Navigation("Creator");
+
+                    b.Navigation("Localisation");
+                });
+
+            modelBuilder.Entity("Friendout.Domain.Models.ProposalAvailability", b =>
+                {
+                    b.HasOne("Friendout.Domain.Models.ProposalInterest", "Interest")
+                        .WithMany("Availabilities")
+                        .HasForeignKey("InterestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Interest");
+                });
+
+            modelBuilder.Entity("Friendout.Domain.Models.ProposalExcludedDay", b =>
+                {
+                    b.HasOne("Friendout.Domain.Models.Proposal", "Proposal")
+                        .WithMany("ExcludedDays")
+                        .HasForeignKey("ProposalId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Proposal");
+                });
+
+            modelBuilder.Entity("Friendout.Domain.Models.ProposalImage", b =>
+                {
+                    b.HasOne("Friendout.Domain.Models.Image", "Image")
+                        .WithMany()
+                        .HasForeignKey("ImageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Friendout.Domain.Models.Proposal", "Proposal")
+                        .WithMany("Images")
+                        .HasForeignKey("ProposalId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Image");
+
+                    b.Navigation("Proposal");
+                });
+
+            modelBuilder.Entity("Friendout.Domain.Models.ProposalInterest", b =>
+                {
+                    b.HasOne("Friendout.Domain.Models.Proposal", "Proposal")
+                        .WithMany("Interests")
+                        .HasForeignKey("ProposalId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Friendout.Domain.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Proposal");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Friendout.Domain.Models.RefreshToken", b =>
                 {
                     b.HasOne("Friendout.Domain.Models.User", "User")
@@ -1337,6 +1618,20 @@ namespace Friendout.Domain.Migrations
             modelBuilder.Entity("Friendout.Domain.Models.Localisation", b =>
                 {
                     b.Navigation("Activities");
+                });
+
+            modelBuilder.Entity("Friendout.Domain.Models.Proposal", b =>
+                {
+                    b.Navigation("ExcludedDays");
+
+                    b.Navigation("Images");
+
+                    b.Navigation("Interests");
+                });
+
+            modelBuilder.Entity("Friendout.Domain.Models.ProposalInterest", b =>
+                {
+                    b.Navigation("Availabilities");
                 });
 
             modelBuilder.Entity("Friendout.Domain.Models.SubActivity", b =>

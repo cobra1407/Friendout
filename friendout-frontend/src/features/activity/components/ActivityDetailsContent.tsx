@@ -157,7 +157,7 @@ export function ActivityDetailsContent({
 
 
     return (
-        <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[1fr_450px]">
+        <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[1fr_450px] py-4">
             {/* Mobile */}
             <div className="flex flex-col gap-6 lg:hidden">
                 <ActivityMainDetails {...mainDetailsProps} />

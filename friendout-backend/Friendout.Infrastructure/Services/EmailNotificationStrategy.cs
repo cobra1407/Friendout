@@ -80,7 +80,8 @@ public class EmailNotificationStrategy : INotificationStrategy
         var message = new MimeMessage();
         message.From.Add(new MailboxAddress(_smtp.FromName, _smtp.FromAddress));
         message.To.Add(MailboxAddress.Parse(recipientEmail));
-        message.Subject = await _templateProvider.GetSubjectAsync(type, locale ?? "en");
+        var subject = await _templateProvider.GetSubjectAsync(type, locale ?? "en");
+        message.Subject = subject.Replace("{{ActivityName}}", data.GetValueOrDefault("ActivityName", "").ReplaceLineEndings(" "));
         message.Body    = new TextPart("html") { Text = body };
 
         // Send via MailKit SMTP client.

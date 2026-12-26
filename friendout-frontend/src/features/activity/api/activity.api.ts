@@ -90,6 +90,28 @@ const appendLocalisationFields = (formData: FormData, localisation: Localisation
   }
 };
 
+/** A sub-activity as the API expects it, with only the place field matching its type. */
+export const toSubActivityFields = (subActivity: CreateActivityPayload["subActivities"][number]) => ({
+  id: subActivity.id || null,
+  name: subActivity.name,
+  startTime: subActivity.startTime,
+  endTime: subActivity.endTime,
+  description: subActivity.description || null,
+  price: subActivity.price,
+  address: subActivity.localisation?.type === LocalisationType.Address
+    ? subActivity.localisation.address?.trim() || null
+    : null,
+  mapLink: subActivity.localisation?.type === LocalisationType.MapLink
+    ? subActivity.localisation.mapLink?.trim() || null
+    : null,
+  virtualUrl: subActivity.localisation?.type === LocalisationType.Virtual
+    ? (subActivity.localisation.virtualUrl?.trim() || subActivity.localisation.serverInfo?.trim() || null)
+    : null,
+  virtualChannelName: subActivity.localisation?.type === LocalisationType.Virtual
+    ? subActivity.localisation.channelName?.trim() || null
+    : null,
+});
+
 const buildActivityFormData = (payload: CreateActivityPayload): FormData => {
   const formData = new FormData();
 
@@ -118,28 +140,7 @@ const buildActivityFormData = (payload: CreateActivityPayload): FormData => {
 
   // SubActivities
   if (payload.subActivities.length > 0) {
-    const normalizedSubActivities = payload.subActivities.map((subActivity) => ({
-      id: subActivity.id || null,
-      name: subActivity.name,
-      startTime: subActivity.startTime,
-      endTime: subActivity.endTime,
-      description: subActivity.description || null,
-      price: subActivity.price,
-      address: subActivity.localisation?.type === LocalisationType.Address
-        ? subActivity.localisation.address?.trim() || null
-        : null,
-      mapLink: subActivity.localisation?.type === LocalisationType.MapLink
-        ? subActivity.localisation.mapLink?.trim() || null
-        : null,
-      virtualUrl: subActivity.localisation?.type === LocalisationType.Virtual
-        ? (subActivity.localisation.virtualUrl?.trim() || subActivity.localisation.serverInfo?.trim() || null)
-        : null,
-      virtualChannelName: subActivity.localisation?.type === LocalisationType.Virtual
-        ? subActivity.localisation.channelName?.trim() || null
-        : null,
-    }));
-
-    formData.append("SubActivitiesJson", JSON.stringify(normalizedSubActivities));
+    formData.append("SubActivitiesJson", JSON.stringify(payload.subActivities.map(toSubActivityFields)));
   }
 
   appendLocalisationFields(formData, payload.localisation as Localisation | null);
