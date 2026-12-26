@@ -825,6 +825,7 @@
     "shortcut_clear": "Clear all",
     "availability_title": "When are you free?",
     "availability_description": "A quick choice, or open the calendar to pick your days.",
+    "availability_waiting": "Add your days to help find the date.",
     "availability_refine": "Narrow down the time of day (optional) — days circled in orange are restricted",
     "availability_save": "Save my availabilities",
     "availability_saving": "Saving...",

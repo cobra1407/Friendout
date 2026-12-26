@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { getDay, startOfDay } from "date-fns";
+import { differenceInCalendarMonths, getDay, startOfDay } from "date-fns";
 import { enUS, fr } from "date-fns/locale";
 import { CalendarDays, CircleCheck, Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -149,7 +149,8 @@ export function AvailabilityPicker({ proposal, isSaving, onSubmit }: Availabilit
                         defaultMonth={firstDate}
                         startMonth={firstDate}
                         endMonth={lastDate}
-                        numberOfMonths={1}
+                        // Two months at once when the days span several, so the next one is not missed.
+                        numberOfMonths={differenceInCalendarMonths(lastDate, firstDate) > 0 ? 2 : 1}
                         showOutsideDays={false}
                         modifiers={{ restricted: restrictedDates }}
                         modifiersClassNames={{

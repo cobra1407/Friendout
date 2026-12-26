@@ -186,7 +186,13 @@ function ProposalContent({ proposal }: { proposal: Proposal }) {
     const hiddenParticipants = Math.max(0, proposal.interestedCount - shownParticipants.length);
 
     const handleInterest = (value: boolean) =>
-        setInterest.mutate(value, { onError: (error) => toast.error(getProposalErrorMessage(error)) });
+        setInterest.mutate(value, {
+            // Saying yes leads straight to the next question: "when are you free?".
+            onSuccess: () => {
+                if (value && !proposal.myAvailabilitySubmittedAt) setEditingAvailability(true);
+            },
+            onError: (error) => toast.error(getProposalErrorMessage(error)),
+        });
 
     const handleSubmitAvailabilities = (days: ProposalAvailabilityDay[]) =>
         submitAvailabilities.mutate(days, {
@@ -200,10 +206,31 @@ function ProposalContent({ proposal }: { proposal: Proposal }) {
     const hasAnswered = !!proposal.myAvailabilitySubmittedAt;
     const longDescription = proposal.description.trim().length > 180;
 
+    // Shown while an answer is still expected.
+    const answerPrompt = canAnswer && isInterested && !hasAnswered && (
+        <Card className="py-0">
+            <CardContent className="space-y-3 p-4">
+                <div className="space-y-1">
+                    <p className="flex items-center gap-2 font-semibold">
+                        <CalendarRange className="h-5 w-5 shrink-0 text-muted-foreground" />
+                        {getTranslation("proposal.availability_title")}
+                    </p>
+                    <p className="text-sm text-muted-foreground">{getTranslation("proposal.availability_waiting")}</p>
+                </div>
+                <Button type="button" className="w-full cursor-pointer" onClick={() => setEditingAvailability(true)}>
+                    {getTranslation("proposal.idea_give_availability")}
+                </Button>
+            </CardContent>
+        </Card>
+    );
+
     return (
         <div className="mx-auto grid w-full max-w-6xl gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
             {/* Main column: the idea, then what the person has to do. */}
             <div className="min-w-0 space-y-6">
+                {/* On a phone the side column ends up at the bottom: the call to answer stays up here. */}
+                <div className="lg:hidden empty:hidden">{answerPrompt}</div>
+
                 <Card className="gap-0 overflow-hidden py-0">
                     <ProposalImageCarousel images={proposal.images} fallbackAlt={proposal.title} />
 
@@ -409,7 +436,6 @@ function ProposalContent({ proposal }: { proposal: Proposal }) {
                 )}
 
                 {canAnswer && isInterested && hasAnswered && (
-                    <>
                         <Card className="py-0">
                             <CardContent className="flex items-center gap-3 p-4">
                                 <CircleCheck className="h-5 w-5 shrink-0 text-green-600" />
@@ -433,49 +459,33 @@ function ProposalContent({ proposal }: { proposal: Proposal }) {
                                 </Button>
                             </CardContent>
                         </Card>
-
-                        <Modal
-                            open={editingAvailability}
-                            onClose={() => setEditingAvailability(false)}
-                            className="max-h-[90vh] max-w-lg overflow-y-auto"
-                        >
-                            <ModalHeader>
-                                <ModalTitle>{getTranslation("proposal.availability_title")}</ModalTitle>
-                                <ModalDescription>{getTranslation("proposal.availability_description")}</ModalDescription>
-                            </ModalHeader>
-                            <div className="mt-4">
-                                <AvailabilityPicker
-                                    key={proposal.myAvailabilitySubmittedAt ?? "none"}
-                                    proposal={proposal}
-                                    isSaving={submitAvailabilities.isPending}
-                                    onSubmit={handleSubmitAvailabilities}
-                                />
-                            </div>
-                        </Modal>
-                    </>
                 )}
 
-                {canAnswer && isInterested && !hasAnswered && (
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>{getTranslation("proposal.availability_title")}</CardTitle>
-                            <CardDescription>{getTranslation("proposal.availability_description")}</CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            {/* Remounted after each save so the picker starts again from the saved answer. */}
-                            <AvailabilityPicker
-                                key={proposal.myAvailabilitySubmittedAt ?? "none"}
-                                proposal={proposal}
-                                isSaving={submitAvailabilities.isPending}
-                                onSubmit={handleSubmitAvailabilities}
-                            />
-                        </CardContent>
-                    </Card>
-                )}
+                <Modal
+                    open={editingAvailability && canAnswer && isInterested}
+                    onClose={() => setEditingAvailability(false)}
+                    className="max-h-[90vh] overflow-y-auto sm:max-w-xl"
+                >
+                    <ModalHeader>
+                        <ModalTitle>{getTranslation("proposal.availability_title")}</ModalTitle>
+                        <ModalDescription>{getTranslation("proposal.availability_description")}</ModalDescription>
+                    </ModalHeader>
+                    <div className="mt-4">
+                        {/* Remounted after each save so the picker starts again from the saved answer. */}
+                        <AvailabilityPicker
+                            key={proposal.myAvailabilitySubmittedAt ?? "none"}
+                            proposal={proposal}
+                            isSaving={submitAvailabilities.isPending}
+                            onSubmit={handleSubmitAvailabilities}
+                        />
+                    </div>
+                </Modal>
             </div>
 
             {/* Side column: the result for the organizer, and who is in. */}
             <aside className="min-w-0 space-y-6 lg:sticky lg:top-6 lg:self-start">
+                <div className="hidden lg:block empty:hidden">{answerPrompt}</div>
+
                 <BestDatesPanel
                     proposal={proposal}
                     enabled={proposal.isOrganizer && isOpen}

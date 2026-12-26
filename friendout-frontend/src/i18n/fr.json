@@ -827,6 +827,7 @@
     "shortcut_clear": "Tout effacer",
     "availability_title": "Tu es libre quand ?",
     "availability_description": "Un choix rapide, ou ouvre le calendrier pour choisir tes jours.",
+    "availability_waiting": "Indique tes jours pour aider à trouver la date.",
     "availability_refine": "Préciser un moment de la journée (optionnel) — les jours entourés en orange sont restreints",
     "availability_save": "Enregistrer mes disponibilités",
     "availability_saving": "Enregistrement...",
