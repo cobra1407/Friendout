@@ -29,6 +29,7 @@ public class ProposalConversionService : IProposalConversionService
     private readonly IActivityService _activityService;
     private readonly IFileService _fileService;
     private readonly INotificationDispatcher _notificationDispatcher;
+    private readonly IActivitiesHubNotifier _hubNotifier;
     private readonly AppOptions _appOptions;
     private readonly ILogger<ProposalConversionService> _logger;
 
@@ -39,6 +40,7 @@ public class ProposalConversionService : IProposalConversionService
     /// <param name="activityService">Creates the activity.</param>
     /// <param name="fileService">Gives access to the proposal images.</param>
     /// <param name="notificationDispatcher">Tells the interested people that the date is set.</param>
+    /// <param name="hubNotifier">Pushes real-time updates to connected clients.</param>
     /// <param name="appOptions">The application options.</param>
     /// <param name="logger">The logger.</param>
     public ProposalConversionService(
@@ -46,6 +48,7 @@ public class ProposalConversionService : IProposalConversionService
         IActivityService activityService,
         IFileService fileService,
         INotificationDispatcher notificationDispatcher,
+        IActivitiesHubNotifier hubNotifier,
         IOptions<AppOptions> appOptions,
         ILogger<ProposalConversionService> logger)
     {
@@ -53,6 +56,7 @@ public class ProposalConversionService : IProposalConversionService
         _activityService = activityService;
         _fileService = fileService;
         _notificationDispatcher = notificationDispatcher;
+        _hubNotifier = hubNotifier;
         _appOptions = appOptions.Value;
         _logger = logger;
     }
@@ -126,6 +130,7 @@ public class ProposalConversionService : IProposalConversionService
             proposal.UpdatedAt = DateTime.UtcNow;
             await _db.SaveChangesAsync();
 
+            await _hubNotifier.NotifyProposalChangedAsync(proposal.Id);
             await NotifyInterestedAsync(created.Data, userId, date);
 
             return created;

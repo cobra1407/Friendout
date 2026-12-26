@@ -20,6 +20,7 @@ public class ProposalServiceTests
     private ProposalFakeFileService _files = null!;
     private ProposalService _service = null!;
     private RecordingDispatcher _notifications = null!;
+    private NoopActivitiesHubNotifier _hub = null!;
     private User _organizer = null!;
     private User _friend = null!;
 
@@ -31,10 +32,12 @@ public class ProposalServiceTests
         _db = TestDbContextFactory.CreateInMemoryContext(Guid.NewGuid().ToString());
         _files = new ProposalFakeFileService();
         _notifications = new RecordingDispatcher();
+        _hub = new NoopActivitiesHubNotifier();
         _service = new ProposalService(
             _db,
             _files,
             _notifications,
+            _hub,
             Microsoft.Extensions.Options.Options.Create(new AppOptions { Url = "http://localhost" }),
             NullLogger<ProposalService>.Instance);
 
@@ -569,6 +572,20 @@ public class ProposalServiceTests
 
         result.IsSuccess.Should().BeTrue(result.ErrorMessage);
         _notifications.Sent.Should().BeEmpty();
+    }
+
+    // ---- Real time ----
+
+    [Test]
+    public async Task EveryChange_IsAnnouncedToTheConnectedClients()
+    {
+        var created = await CreateAsync();
+        await _service.SetInterestAsync(created.Id, _friend.Id, true);
+        await _service.SubmitAvailabilitiesAsync(created.Id, _friend.Id, [Day(created.WindowStart)]);
+        await _service.UpdateProposalAsync(created.Id, UpdateOf(created), _organizer.Id);
+        await _service.DeleteProposalAsync(created.Id, _organizer.Id);
+
+        _hub.ChangedProposals.Should().HaveCount(5).And.OnlyContain(id => id == created.Id);
     }
 
     // ---- Delete ----

@@ -48,6 +48,7 @@ public class ProposalConversionServiceTests
             _db,
             files,
             new RecordingDispatcher(),
+            new NoopActivitiesHubNotifier(),
             Microsoft.Extensions.Options.Options.Create(new AppOptions { Url = "http://localhost" }),
             NullLogger<ProposalService>.Instance);
         _notifications = new RecordingDispatcher();
@@ -56,6 +57,7 @@ public class ProposalConversionServiceTests
             activities,
             files,
             _notifications,
+            new NoopActivitiesHubNotifier(),
             Microsoft.Extensions.Options.Options.Create(new AppOptions { Url = "http://localhost" }),
             NullLogger<ProposalConversionService>.Instance);
 

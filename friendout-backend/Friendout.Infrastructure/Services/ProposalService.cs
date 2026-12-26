@@ -31,6 +31,7 @@ public class ProposalService : IProposalService
     private readonly FriendoutDbContext _db;
     private readonly IFileService _fileService;
     private readonly INotificationDispatcher _notificationDispatcher;
+    private readonly IActivitiesHubNotifier _hubNotifier;
     private readonly AppOptions _appOptions;
     private readonly ILogger<ProposalService> _logger;
 
@@ -40,18 +41,21 @@ public class ProposalService : IProposalService
     /// <param name="db">The database context.</param>
     /// <param name="fileService">Stores and deletes proposal images.</param>
     /// <param name="notificationDispatcher">Tells the interested people about the changes that concern them.</param>
+    /// <param name="hubNotifier">Pushes real-time updates to connected clients.</param>
     /// <param name="appOptions">The application options.</param>
     /// <param name="logger">The logger.</param>
     public ProposalService(
         FriendoutDbContext db,
         IFileService fileService,
         INotificationDispatcher notificationDispatcher,
+        IActivitiesHubNotifier hubNotifier,
         IOptions<AppOptions> appOptions,
         ILogger<ProposalService> logger)
     {
         _db = db;
         _fileService = fileService;
         _notificationDispatcher = notificationDispatcher;
+        _hubNotifier = hubNotifier;
         _appOptions = appOptions.Value;
         _logger = logger;
     }
@@ -176,6 +180,8 @@ public class ProposalService : IProposalService
             _db.Proposals.Add(proposal);
             await _db.SaveChangesAsync();
             saved = true;
+
+            await _hubNotifier.NotifyProposalChangedAsync(proposal.Id);
 
             var created = await LoadDtoAsync(proposal.Id, userId);
             return ServiceResult<ProposalDto>.Success(created!);
@@ -310,6 +316,8 @@ public class ProposalService : IProposalService
             // Files last: if the save had failed, the proposal would still point at them.
             await DeleteFilesQuietlyAsync(removedFiles);
 
+            await _hubNotifier.NotifyProposalChangedAsync(proposal.Id);
+
             // Only what concerns them: a new title, text, link or picture would just be noise.
             var changes = new ProposalChanges(
                 DaysAdded: newDays.Except(previousDays).Any(),
@@ -347,6 +355,7 @@ public class ProposalService : IProposalService
                 return ServiceResult<bool>.Failure("proposal.error_not_organizer");
 
             await RemoveProposalAsync(proposal);
+            await _hubNotifier.NotifyProposalChangedAsync(proposalId);
 
             return ServiceResult<bool>.Success(true);
         }
@@ -426,6 +435,9 @@ public class ProposalService : IProposalService
         if (overdue.Count > 0)
             await _db.SaveChangesAsync();
 
+        foreach (var proposal in overdue)
+            await _hubNotifier.NotifyProposalChangedAsync(proposal.Id);
+
         return overdue.Count;
     }
 
@@ -495,6 +507,7 @@ public class ProposalService : IProposalService
             }
 
             await _db.SaveChangesAsync();
+            await _hubNotifier.NotifyProposalChangedAsync(proposalId);
 
             var result = await LoadDtoAsync(proposalId, userId);
             return ServiceResult<ProposalDto>.Success(result!);
@@ -559,6 +572,7 @@ public class ProposalService : IProposalService
             interest.AvailabilitySubmittedAt = now;
             interest.UpdatedAt = now;
             await _db.SaveChangesAsync();
+            await _hubNotifier.NotifyProposalChangedAsync(proposalId);
 
             var result = await LoadDtoAsync(proposalId, userId);
             return ServiceResult<ProposalDto>.Success(result!);

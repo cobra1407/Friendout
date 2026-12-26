@@ -33,6 +33,7 @@ public class ProposalToolsTests
             _db,
             new NoFileService(),
             new NoDispatcher(),
+            new NoopActivitiesHubNotifier(),
             Microsoft.Extensions.Options.Options.Create(new AppOptions { Url = "http://localhost" }),
             NullLogger<ProposalService>.Instance);
         _throttle = new McpWriteThrottle();
