@@ -38,7 +38,7 @@ export function BestDatesPanel({ proposal, enabled, answeredCount, interestedCou
                     <Trophy className="h-5 w-5 text-yellow-600" />
                     {getTranslation("proposal.best_dates_title")}
                     {stillWaiting && (
-                        <Badge variant="outline" className="border-amber-300 bg-amber-50 text-amber-700">
+                        <Badge variant="outline" className="border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-300">
                             {getTranslation("proposal.best_dates_in_progress")}
                         </Badge>
                     )}
@@ -52,15 +52,15 @@ export function BestDatesPanel({ proposal, enabled, answeredCount, interestedCou
 
                 {suggestions && suggestions.length === 0 && (
                     missing > 0 ? (
-                        <div className="rounded-lg border border-orange-200 bg-orange-50 p-4 dark:bg-orange-950/20">
-                            <p className="flex items-center gap-2 text-sm font-semibold text-orange-800 dark:text-orange-300">
-                                <PartyPopper className="h-4 w-4 shrink-0" />
+                        <div className="rounded-lg border bg-muted/30 p-4">
+                            <p className="flex items-center gap-2 text-sm font-semibold">
+                                <PartyPopper className="h-4 w-4 shrink-0 text-orange-500 dark:text-orange-400/80" />
                                 {getTranslation(
                                     missing === 1 ? "proposal.best_dates_unlock_one" : "proposal.best_dates_unlock_other",
                                     { count: missing },
                                 )}
                             </p>
-                            <p className="mt-1 text-xs text-orange-800/80 dark:text-orange-300/80">
+                            <p className="mt-1 text-xs text-muted-foreground">
                                 {getTranslation("proposal.best_dates_unlock_hint")}
                             </p>
                             <div className="mt-3 flex items-center justify-center gap-1.5" aria-hidden>

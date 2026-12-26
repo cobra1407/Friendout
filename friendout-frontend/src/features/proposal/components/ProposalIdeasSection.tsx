@@ -56,7 +56,7 @@ export const ProposalIdeasSection = ({ proposals, isLoading, expanded = false, o
                     {proposals.length > 0 && (
                         <span className="rounded-full bg-muted px-2 py-0.5 text-sm text-muted-foreground">{proposals.length}</span>
                     )}
-                    <span className="hidden rounded-full bg-orange-100 px-2 py-0.5 text-xs font-medium text-orange-700 sm:inline">
+                    <span className="hidden rounded-full bg-orange-100 px-2 py-0.5 text-xs font-medium text-orange-700 sm:inline dark:bg-orange-950/40 dark:text-orange-300/90">
                         {getTranslation("proposal.home_ideas_badge")}
                     </span>
                 </div>
@@ -102,9 +102,9 @@ export const ProposalIdeasSection = ({ proposals, isLoading, expanded = false, o
                 <button
                     type="button"
                     onClick={onCreate}
-                    className="flex w-full cursor-pointer items-center gap-4 rounded-xl border-2 border-dashed border-orange-300 bg-orange-50/50 p-5 text-left transition-colors hover:bg-orange-50 dark:bg-orange-950/10"
+                    className="flex w-full cursor-pointer items-center gap-4 rounded-xl border-2 border-dashed border-orange-200 bg-card p-5 text-left transition-colors hover:bg-orange-50/60 dark:border-orange-900/60 dark:hover:bg-orange-950/20"
                 >
-                    <Lightbulb className="h-8 w-8 shrink-0 text-orange-600" />
+                    <Lightbulb className="h-8 w-8 shrink-0 text-orange-500 dark:text-orange-400/70" />
                     <div>
                         <p className="font-semibold">{getTranslation("proposal.home_empty_title")}</p>
                         <p className="text-sm text-muted-foreground">{getTranslation("proposal.home_empty_text")}</p>

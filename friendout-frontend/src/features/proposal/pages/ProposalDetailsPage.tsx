@@ -210,18 +210,18 @@ function ProposalContent({ proposal }: { proposal: Proposal }) {
                     <CardContent className="space-y-4 p-4 sm:p-6">
                         {/* Status chips on the left, time left on the right. */}
                         <div className="flex flex-wrap items-center gap-2">
-                            <span className="flex items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-sm font-medium text-orange-700">
+                            <span className="flex items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-sm font-medium text-orange-700 dark:border-orange-900/60 dark:bg-orange-950/30 dark:text-orange-300">
                                 <Lightbulb className="h-3.5 w-3.5" />
                                 {getTranslation("proposal.chip_proposal")}
                             </span>
                             {proposal.isOrganizer && isOpen && (
-                                <span className="flex items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-sm text-orange-700">
+                                <span className="flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm text-muted-foreground">
                                     <Sparkles className="h-3.5 w-3.5" />
                                     {getTranslation("proposal.badge_your_idea")}
                                 </span>
                             )}
                             {isOpen && !deadlinePassed && (
-                                <span className="rounded-full border border-orange-300 bg-orange-100 px-3 py-1 text-sm text-orange-800">
+                                <span className="rounded-full border px-3 py-1 text-sm text-muted-foreground">
                                     {getTranslation("proposal.chip_voting")}
                                 </span>
                             )}
@@ -277,8 +277,8 @@ function ProposalContent({ proposal }: { proposal: Proposal }) {
 
                         {/* When, and until when people can answer. */}
                         <div className={`grid gap-3 ${isOpen ? "sm:grid-cols-2" : ""}`}>
-                            <div className="flex items-center gap-3 rounded-xl border border-sky-200 bg-sky-50 p-3 dark:bg-sky-950/20">
-                                <CalendarRange className="h-6 w-6 shrink-0 text-sky-700" />
+                            <div className="flex items-center gap-3 rounded-xl border bg-muted/30 p-3">
+                                <CalendarRange className="h-6 w-6 shrink-0 text-sky-700 dark:text-sky-400" />
                                 <div className="min-w-0">
                                     <p className="text-xs text-muted-foreground">{getTranslation("proposal.window_label")}</p>
                                     <p className="font-semibold">
@@ -291,8 +291,8 @@ function ProposalContent({ proposal }: { proposal: Proposal }) {
                             </div>
 
                             {isOpen && (
-                                <div className="flex items-center gap-3 rounded-xl border border-orange-200 bg-orange-50 p-3 dark:bg-orange-950/20">
-                                    <Clock className="h-6 w-6 shrink-0 text-orange-600" />
+                                <div className="flex items-center gap-3 rounded-xl border bg-muted/30 p-3">
+                                    <Clock className="h-6 w-6 shrink-0 text-orange-600 dark:text-orange-400/80" />
                                     <div className="min-w-0">
                                         <p className="text-xs text-muted-foreground">{getTranslation("proposal.deadline_label")}</p>
                                         <p className="font-semibold">{formatDeadline(proposal.responseDeadline)}</p>

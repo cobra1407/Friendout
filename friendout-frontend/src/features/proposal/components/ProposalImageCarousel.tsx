@@ -31,7 +31,7 @@ export function ProposalImageCarousel({ images, fallbackAlt }: ProposalImageCaro
         return (
             <div
                 aria-hidden
-                className="relative h-28 overflow-hidden bg-gradient-to-r from-orange-50 via-orange-100/60 to-amber-100/90 sm:h-36 dark:from-transparent dark:via-orange-950/20 dark:to-orange-950/40"
+                className="relative h-28 overflow-hidden bg-gradient-to-r from-orange-50 via-orange-100/60 to-amber-100/90 sm:h-36 dark:from-transparent dark:via-orange-950/10 dark:to-orange-950/20"
             >
                 <PartyPopper
                     className="absolute bottom-3 right-14 h-7 w-7 rotate-6 text-orange-300/60 sm:right-44 sm:bottom-4 sm:h-8 sm:w-8"
@@ -47,7 +47,7 @@ export function ProposalImageCarousel({ images, fallbackAlt }: ProposalImageCaro
                 />
 
                 {/* bulb*/}
-                <div className="pointer-events-none absolute right-3 top-2 sm:right-20 sm:top-1/2 sm:-translate-y-1/2">
+                <div className="pointer-events-none absolute right-3 top-2 sm:right-20 sm:top-1/2 sm:-translate-y-1/2 dark:opacity-60">
                     <div className="relative flex h-14 w-14 items-center justify-center sm:h-20 sm:w-20">
                         <svg
                             viewBox="0 0 80 80"

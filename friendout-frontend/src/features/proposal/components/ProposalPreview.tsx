@@ -51,7 +51,7 @@ export function ProposalPreview({ title, description, images, days, place, deadl
         <Card className="mx-auto w-full max-w-[500px] gap-0 overflow-hidden py-0">
             <div className="relative h-36">
                 <img src={images[0] ?? defaultActivityImage} alt="" className="absolute inset-0 h-full w-full object-cover" />
-                <span className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-xs font-medium text-orange-700">
+                <span className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-xs font-medium text-orange-700 dark:border-orange-900/60 dark:bg-orange-950 dark:text-orange-300">
                     <Lightbulb className="h-3.5 w-3.5" />
                     {getTranslation("proposal.chip_proposal")}
                 </span>

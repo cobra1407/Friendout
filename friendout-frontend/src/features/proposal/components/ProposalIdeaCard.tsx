@@ -126,7 +126,7 @@ export default function ProposalIdeaCard({
                 <div className="mt-auto flex items-center justify-between gap-2">
                     <span
                         className={`rounded-full px-2 py-0.5 text-xs ${urgent
-                            ? "bg-orange-100 text-orange-700"
+                            ? "bg-orange-100 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300"
                             : "bg-muted text-muted-foreground"
                             }`}
                     >
