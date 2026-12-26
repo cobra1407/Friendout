@@ -52,6 +52,9 @@ public static class ProposalValidator
         if (input.ResponseDeadline.HasValue && ToUtc(input.ResponseDeadline.Value) > nowUtc.AddDays(ProposalPolicy.MaxResponseDeadlineDays))
             return "proposal.error_deadline_too_far";
 
+        if (input.ResponseDeadline.HasValue && IsAfterTheLatestDay(ToUtc(input.ResponseDeadline.Value), input.WindowStart, nowUtc))
+            return "proposal.error_deadline_after_window";
+
         if (input.Images.Count > MaxProposalImages)
             return "proposal.error_too_many_images";
 
@@ -92,6 +95,8 @@ public static class ProposalValidator
                     return "proposal.error_deadline_past";
                 if (deadline > nowUtc.AddDays(ProposalPolicy.MaxResponseDeadlineDays))
                     return "proposal.error_deadline_too_far";
+                if (IsAfterTheLatestDay(deadline, input.WindowStart, nowUtc))
+                    return "proposal.error_deadline_after_window";
             }
         }
 
@@ -189,6 +194,9 @@ public static class ProposalValidator
     /// </summary>
     private static DateTime ToUtc(DateTime value)
         => value.Kind == DateTimeKind.Local ? value.ToUniversalTime() : value;
+
+    private static bool IsAfterTheLatestDay(DateTime deadlineUtc, DateOnly windowStart, DateTime nowUtc)
+        => DateOnly.FromDateTime(deadlineUtc) > ProposalPolicy.LatestResponseDeadlineDay(nowUtc, windowStart);
 
     private static bool IsTooLong(string? value, int maxLength)
         => value is not null && value.Trim().Length > maxLength;

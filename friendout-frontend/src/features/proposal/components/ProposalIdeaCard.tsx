@@ -18,6 +18,8 @@ interface ProposalIdeaCardProps {
 }
 
 const expiryLabel = (deadline: string): string => {
+    if (new Date(deadline) < new Date()) return getTranslation("proposal.deadline_passed");
+
     const days = differenceInCalendarDays(new Date(deadline), new Date());
     return days <= 0
         ? getTranslation("proposal.idea_expires_today")
@@ -38,10 +40,13 @@ export default function ProposalIdeaCard({
     // Saying "I'm in" goes straight to "when are you free?", without leaving the list.
     const [askAvailabilities, setAskAvailabilities] = useState(false);
 
+    // A proposal stays open for a while after its deadline (the organizer still has to confirm a
+    // date), but nobody else can answer anymore.
+    const deadlinePassed = new Date(proposal.responseDeadline) < new Date();
     const iAmIn = !proposal.isOrganizer && proposal.myInterest === true;
     const iDeclined = !proposal.isOrganizer && proposal.myInterest === false;
-    const mustAnswer = !proposal.isOrganizer && proposal.myInterest == null;
-    const needsAvailabilities = iAmIn && !proposal.myAvailabilitySubmittedAt;
+    const mustAnswer = !proposal.isOrganizer && proposal.myInterest == null && !deadlinePassed;
+    const needsAvailabilities = iAmIn && !proposal.myAvailabilitySubmittedAt && !deadlinePassed;
     const urgent =
         differenceInCalendarDays(new Date(proposal.responseDeadline), new Date()) <= 1;
 
@@ -177,7 +182,7 @@ export default function ProposalIdeaCard({
         </div>
 
         {/* Outside the clickable card: clicks inside the modal must not open the details page. */}
-        <Modal open={askAvailabilities} onClose={() => setAskAvailabilities(false)} className="max-w-lg">
+        <Modal open={askAvailabilities && !deadlinePassed} onClose={() => setAskAvailabilities(false)} className="max-w-lg">
             <ModalHeader>
                 <ModalTitle className="[overflow-wrap:anywhere]">{proposal.title}</ModalTitle>
                 <ModalDescription>{getTranslation("proposal.availability_title")}</ModalDescription>

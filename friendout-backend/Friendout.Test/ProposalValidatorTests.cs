@@ -147,9 +147,20 @@ public class ProposalValidatorTests
     }
 
     [Test]
+    public void ValidateForCreation_RejectsADeadlineOnTheFirstDay()
+    {
+        var input = ValidInput();
+
+        input.ResponseDeadline = input.WindowStart.ToDateTime(new TimeOnly(8, 0), DateTimeKind.Utc);
+
+        ProposalValidator.ValidateForCreation(input, Now).Should().Be("proposal.error_deadline_after_window");
+    }
+
+    [Test]
     public void ValidateForCreation_RejectsADeadlineBeyondTheMaximumLifetime()
     {
         var input = ValidInput();
+        input.WindowStart = new DateOnly(2027, 2, 10);
         input.WindowEnd = new DateOnly(2027, 2, 10);
 
         input.ResponseDeadline = Now.AddDays(ProposalPolicy.MaxResponseDeadlineDays);

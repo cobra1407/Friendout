@@ -44,7 +44,7 @@ public partial class ProposalTools(IProposalService proposalService, McpWriteThr
         ["proposal.error_window_end_past"] = "The window cannot end in the past.",
         ["proposal.error_deadline_past"] = "The response deadline cannot be in the past.",
         ["proposal.error_deadline_too_far"] = "The response deadline cannot be more than 30 days from now.",
-        ["proposal.error_deadline_after_window"] = "The response deadline must be on or before the last day of the window.",
+        ["proposal.error_deadline_after_window"] = "The response deadline must be on or before the day before windowStart (today if windowStart is today).",
         ["proposal.error_link_too_long"] = "The link is limited to 500 characters.",
         ["proposal.error_link_protocol"] = "The link must start with http:// or https://.",
         ["proposal.error_localisation_too_long"] = "A location field is too long.",
@@ -109,7 +109,7 @@ public partial class ProposalTools(IProposalService proposalService, McpWriteThr
         [Description("First day people can choose from, formatted yyyy-MM-dd.")] string windowStart,
         [Description("Last day people can choose from, formatted yyyy-MM-dd. At most 366 days, windowStart included.")] string windowEnd,
         [Description("After this moment participants can no longer answer, ISO 8601 with an offset. Omit to use the default " +
-                     "(two weeks from now, never after windowEnd). At most 30 days from now.")] string? responseDeadline = null,
+                     "(end of the day before windowStart, or of today if it starts today, at most two weeks from now, never after windowEnd). At most 30 days from now and no later than the day before windowStart.")] string? responseDeadline = null,
         [Description("External link (a route, a venue website...), http(s) only.")] string? linkUrl = null,
         [Description("Postal address.")] string? address = null,
         [Description("Google Maps link.")] string? mapLink = null,

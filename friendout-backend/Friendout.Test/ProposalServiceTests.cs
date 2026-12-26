@@ -168,18 +168,44 @@ public class ProposalServiceTests
     [Test]
     public async Task Create_WithoutDeadline_DefaultsToTwoWeeksFromNow()
     {
-        var proposal = await CreateAsync();
+        var dto = ValidDto();
+        dto.WindowStart = Today.AddDays(30);
+        dto.WindowEnd = Today.AddDays(40);
+
+        var proposal = await CreateAsync(dto);
 
         proposal.ResponseDeadline.Should().BeCloseTo(
             DateTime.UtcNow.AddDays(ProposalPolicy.DefaultResponseDeadlineDays), TimeSpan.FromMinutes(1));
     }
 
     [Test]
+    public async Task Create_WithoutDeadline_StopsTheDayBeforeTheWindow()
+    {
+        var dto = ValidDto();
+
+        var proposal = await CreateAsync(dto);
+
+        DateOnly.FromDateTime(proposal.ResponseDeadline).Should().Be(dto.WindowStart.AddDays(-1));
+    }
+
+    [Test]
+    public async Task Create_WithoutDeadline_StartingToday_ClosesTonight()
+    {
+        var dto = ValidDto();
+        dto.WindowStart = Today;
+        dto.WindowEnd = Today.AddDays(10);
+
+        var proposal = await CreateAsync(dto);
+
+        DateOnly.FromDateTime(proposal.ResponseDeadline).Should().Be(Today);
+    }
+
+    [Test]
     public async Task Create_WithoutDeadline_NeverGoesBeyondTheEndOfTheWindow()
     {
         var dto = ValidDto();
-        dto.WindowStart = Today.AddDays(1);
-        dto.WindowEnd = Today.AddDays(3);
+        dto.WindowStart = Today;
+        dto.WindowEnd = Today;
 
         var proposal = await CreateAsync(dto);
 
