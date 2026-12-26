@@ -9,11 +9,12 @@ import {
     endOfMonth,
     format,
     isSameDay,
+    min,
     startOfDay,
     startOfMonth,
 } from "date-fns";
 import { enUS, fr } from "date-fns/locale";
-import { CalendarIcon, Plus, Upload, X } from "lucide-react";
+import { CalendarDays, CalendarIcon, Plus, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 
 import EnhancedLocationInput from "@/components/EnhancedLocationInput";
@@ -23,15 +24,18 @@ import { Card, CardContent } from "@/components/ui/card";
 import { FieldError } from "@/components/ui/FieldError";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Modal, ModalHeader, ModalTitle } from "@/components/ui/modal";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
 import type { Localisation } from "@/features/localisation/types/localisation.type";
+import { ProposalPreview } from "@/features/proposal/components/ProposalPreview";
 import { useCreateProposal, useUpdateProposal } from "@/features/proposal/hooks/useProposals";
 import type { Proposal } from "@/features/proposal/types/proposal.type";
 import { getProposalErrorMessage } from "@/features/proposal/utils/proposalErrors";
 import { PROPOSAL_LIMITS } from "@/features/proposal/utils/proposalLimits";
 import { eachDay, fromDateOnly, toDateOnly } from "@/features/proposal/utils/proposalDates";
 import { getLang, getTranslation } from "@/i18n";
+import { getLocalisationDisplayText } from "@/lib/maps";
 import { resolveMediaUrl } from "@/lib/media";
 
 type QuickPeriod = "next7" | "next14" | "month" | "nextMonth";
@@ -44,6 +48,11 @@ const PERIOD_LABELS: Record<QuickPeriod, string> = {
     month: "proposal.period_month",
     nextMonth: "proposal.period_next_month",
 };
+
+// Creating goes one step at a time; editing shows everything at once, to change a single thing quickly.
+const STEP_LABELS = ["proposal.step_idea", "proposal.step_dates", "proposal.step_details", "proposal.step_confirm"];
+/** The fields checked before leaving each step. */
+const STEP_FIELDS: FieldName[][] = [["title"], ["days"], ["link"], ["deadline"]];
 
 /** Every day a quick choice stands for. The user then adds or removes days one by one. */
 const daysOf = (choice: QuickPeriod, today: Date): Date[] => {
@@ -83,12 +92,10 @@ export default function ProposalForm({ proposal: edited }: ProposalFormProps) {
     const quickPeriods: QuickPeriod[] = ["next7", "next14", ...(monthIsUsable ? (["month"] as const) : []), "nextMonth"];
 
     const [title, setTitle] = useState(edited?.title ?? "");
-    const [selectedDays, setSelectedDays] = useState<Date[]>(() =>
-        edited ? savedDaysOf(edited) : daysOf(monthIsUsable ? "month" : "next14", today));
+    // Nothing is ticked for a new proposal: the days must be the organizer's own choice.
+    const [selectedDays, setSelectedDays] = useState<Date[]>(() => (edited ? savedDaysOf(edited) : []));
     // An edited proposal opens on its first day still to come.
     const [month, setMonth] = useState<Date>(() => (edited ? savedDaysOf(edited).find((d) => d >= today) : undefined) ?? today);
-    // First day of a period being chosen: the next tap on a day completes the period.
-    const [anchor, setAnchor] = useState<Date | null>(null);
     const [showDetails, setShowDetails] = useState(!!edited);
     const [description, setDescription] = useState(edited?.description ?? "");
     const savedDeadline = edited ? new Date(edited.responseDeadline) : undefined;
@@ -102,6 +109,13 @@ export default function ProposalForm({ proposal: edited }: ProposalFormProps) {
     const keptImages = (edited?.images ?? []).filter((image) => !removedImageIds.includes(image.id));
     const imageCount = keptImages.length + images.length;
     const [errors, setErrors] = useState<Errors>({});
+    const [showYear, setShowYear] = useState(false);
+
+    const wizard = !edited;
+    const [step, setStep] = useState(0);
+    const isLastStep = step === STEP_LABELS.length - 1;
+    // Steps are hidden rather than removed, so what was typed in them stays as it was.
+    const hiddenUnless = (target: number) => (wizard && step !== target ? "hidden" : "");
 
     // The window runs from the first to the last chosen day; the days in between that were not
     // chosen are the excluded ones. This is what the API stores.
@@ -128,35 +142,8 @@ export default function ProposalForm({ proposal: edited }: ProposalFormProps) {
     const pickQuickPeriod = (choice: QuickPeriod) => {
         const days = daysOf(choice, today);
         setSelectedDays(days);
-        setAnchor(null);
         setMonth(days[0]);
         clearError("days");
-    };
-
-    // One calendar for both gestures:
-    // - tap a day that is not selected, then another day: the whole period between them is selected;
-    // - tap a selected day: it is removed ("all week except Tuesday").
-    const handleDayClick = (day: Date) => {
-        clearError("days");
-
-        if (anchor) {
-            setAnchor(null);
-            // Tapping the first day again cancels the period and keeps that single day.
-            if (isSameDay(anchor, day)) return;
-
-            const [start, end] = anchor < day ? [anchor, day] : [day, anchor];
-            const period = eachDayOfInterval({ start, end }).filter((d) => d >= today);
-            setSelectedDays((current) => [...current, ...period.filter((d) => !current.some((c) => isSameDay(c, d)))]);
-            return;
-        }
-
-        if (selectedDays.some((d) => isSameDay(d, day))) {
-            setSelectedDays((current) => current.filter((d) => !isSameDay(d, day)));
-            return;
-        }
-
-        setSelectedDays((current) => [...current, day]);
-        setAnchor(day);
     };
 
     const addImages = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -176,7 +163,7 @@ export default function ProposalForm({ proposal: edited }: ProposalFormProps) {
         if (title.trim().length === 0) found.title = getTranslation("proposal.error_title_invalid");
 
         if (!from || !to) {
-            found.days = getTranslation("proposal.error_window_invalid");
+            found.days = getTranslation("proposal.error_no_day");
         } else if (differenceInCalendarDays(to, from) + 1 > PROPOSAL_LIMITS.maxWindowDays) {
             found.days = getTranslation("proposal.error_window_too_long");
         }
@@ -199,9 +186,24 @@ export default function ProposalForm({ proposal: edited }: ProposalFormProps) {
         event.preventDefault();
 
         const found = validate();
+
+        // "Next" only checks what is on screen.
+        if (wizard && !isLastStep) {
+            const onThisStep: Errors = Object.fromEntries(
+                STEP_FIELDS[step].filter((field) => found[field]).map((field) => [field, found[field]]));
+            setErrors(onThisStep);
+            if (Object.keys(onThisStep).length === 0) setStep(step + 1);
+            return;
+        }
+
         setErrors(found);
         // An error in a hidden field would otherwise block the submit without a visible reason.
-        if (found.deadline || found.link) setShowDetails(true);
+        if (wizard) {
+            const firstInError = STEP_FIELDS.findIndex((fields) => fields.some((field) => found[field]));
+            if (firstInError >= 0) setStep(firstInError);
+        } else if (found.deadline || found.link) {
+            setShowDetails(true);
+        }
         if (Object.keys(found).length > 0 || !from || !to) return;
 
         const payload = {
@@ -237,8 +239,23 @@ export default function ProposalForm({ proposal: edited }: ProposalFormProps) {
         <div className="max-w-xl mx-auto w-full">
             <Card>
                 <CardContent className="pt-6">
-                    <form onSubmit={handleSubmit} className="space-y-6">
-                        <div className="space-y-2">
+                    <form onSubmit={handleSubmit} noValidate={wizard} className="space-y-6">
+                        {wizard && (
+                            <div className="space-y-2">
+                                <p className="text-sm text-muted-foreground" aria-live="polite">
+                                    {getTranslation("proposal.step_count", { current: step + 1, total: STEP_LABELS.length })}
+                                    {" · "}
+                                    <span className="font-medium text-foreground">{getTranslation(STEP_LABELS[step])}</span>
+                                </p>
+                                <div className="flex gap-1.5" aria-hidden="true">
+                                    {STEP_LABELS.map((label, index) => (
+                                        <span key={label} className={`h-1.5 flex-1 rounded-full ${index <= step ? "bg-primary" : "bg-muted"}`} />
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        <div className={`space-y-2 ${hiddenUnless(0)}`}>
                             <h2 className="text-xl font-semibold">{getTranslation("proposal.form_question")}</h2>
                             <Input
                                 autoFocus
@@ -252,7 +269,7 @@ export default function ProposalForm({ proposal: edited }: ProposalFormProps) {
                             <FieldError message={errors.title} />
                         </div>
 
-                        <div className="space-y-2">
+                        <div className={`space-y-2 ${hiddenUnless(1)}`}>
                             <Label className="text-muted-foreground">{getTranslation("proposal.form_when")}</Label>
                             <div className="flex flex-wrap gap-2">
                                 {quickPeriods.map((choice) => (
@@ -272,7 +289,7 @@ export default function ProposalForm({ proposal: edited }: ProposalFormProps) {
                                     size="sm"
                                     variant="ghost"
                                     className="rounded-full cursor-pointer"
-                                    onClick={() => { setSelectedDays([]); setAnchor(null); clearError("days"); }}
+                                    onClick={() => { setSelectedDays([]); clearError("days"); }}
                                 >
                                     {getTranslation("proposal.form_clear_days")}
                                 </Button>
@@ -282,12 +299,9 @@ export default function ProposalForm({ proposal: edited }: ProposalFormProps) {
                                 <Calendar
                                     mode="multiple"
                                     selected={selectedDays}
-                                    // The taps are handled by onDayClick (periods and removals). onSelect must still be
-                                    // defined: without it DayPicker keeps its own internal selection and ignores `selected`.
-                                    onSelect={() => {}}
-                                    onDayClick={handleDayClick}
-                                    modifiers={{ anchor: anchor ? [anchor] : [] }}
-                                    modifiersClassNames={{ anchor: "[&>button]:ring-2 [&>button]:ring-inset [&>button]:ring-primary" }}
+                                    // One tap ticks or unticks that day only; whole periods have their buttons above.
+                                    onSelect={(days) => { setSelectedDays(days ?? []); clearError("days"); }}
+                                    numberOfMonths={2}
                                     month={month}
                                     onMonthChange={setMonth}
                                     locale={dateLocale}
@@ -297,10 +311,18 @@ export default function ProposalForm({ proposal: edited }: ProposalFormProps) {
                                 />
                             </div>
 
+                            <Button
+                                type="button"
+                                variant="outline"
+                                className="w-full cursor-pointer"
+                                onClick={() => setShowYear(true)}
+                            >
+                                <CalendarDays className="mr-2 h-4 w-4" />
+                                {getTranslation("proposal.year_view_button")}
+                            </Button>
+
                             <p className="text-xs text-muted-foreground">
-                                {anchor
-                                    ? getTranslation("proposal.form_days_anchor")
-                                    : from && to
+                                {from && to
                                     ? getTranslation("proposal.form_days_summary", {
                                         count: sortedDays.length,
                                         start: formatDay(from),
@@ -316,25 +338,39 @@ export default function ProposalForm({ proposal: edited }: ProposalFormProps) {
                             <FieldError message={errors.days} />
                         </div>
 
-                        <Button type="submit" className="w-full h-11 text-base cursor-pointer" disabled={isSaving}>
-                            {edited
-                                ? getTranslation(isSaving ? "proposal.form_saving" : "proposal.form_save")
-                                : getTranslation(isSaving ? "proposal.form_submitting" : "proposal.form_submit")}
-                        </Button>
+                        {!wizard && (
+                            <Button type="submit" className="w-full h-11 text-base cursor-pointer" disabled={isSaving}>
+                                {getTranslation(isSaving ? "proposal.form_saving" : "proposal.form_save")}
+                            </Button>
+                        )}
 
-                        <div>
-                            <button
-                                type="button"
-                                onClick={() => setShowDetails((open) => !open)}
-                                className="flex cursor-pointer items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-                            >
-                                <Plus className={`h-4 w-4 transition-transform ${showDetails ? "rotate-45" : ""}`} />
-                                {showDetails ? getTranslation("proposal.form_less") : getTranslation("proposal.form_more")}
-                            </button>
+                        {wizard && isLastStep && to && (
+                            <ProposalPreview
+                                title={title}
+                                description={description}
+                                images={previews}
+                                days={sortedDays}
+                                place={localisation ? getLocalisationDisplayText(localisation) : null}
+                                // Without a picked deadline the API takes the default one, never after the last day.
+                                deadline={pickedDeadline ?? min([addDays(today, PROPOSAL_LIMITS.defaultDeadlineDays), to])}
+                            />
+                        )}
 
-                            {showDetails && (
-                                <div className="mt-4 space-y-5">
-                                    <div className="space-y-1">
+                        <div className={wizard && step < 2 ? "hidden" : ""}>
+                            {!wizard && (
+                                <button
+                                    type="button"
+                                    onClick={() => setShowDetails((open) => !open)}
+                                    className="flex cursor-pointer items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+                                >
+                                    <Plus className={`h-4 w-4 transition-transform ${showDetails ? "rotate-45" : ""}`} />
+                                    {showDetails ? getTranslation("proposal.form_less") : getTranslation("proposal.form_more")}
+                                </button>
+                            )}
+
+                            {(wizard || showDetails) && (
+                                <div className={`space-y-5 ${wizard ? "" : "mt-4"}`}>
+                                    <div className={`space-y-1 ${hiddenUnless(2)}`}>
                                         <Label htmlFor="proposal-description">{getTranslation("proposal.form_description_label")}</Label>
                                         <Textarea
                                             id="proposal-description"
@@ -345,9 +381,11 @@ export default function ProposalForm({ proposal: edited }: ProposalFormProps) {
                                         />
                                     </div>
 
-                                    <EnhancedLocationInput value={localisation} onChange={setLocalisation} />
+                                    <div className={hiddenUnless(2)}>
+                                        <EnhancedLocationInput value={localisation} onChange={setLocalisation} />
+                                    </div>
 
-                                    <div className="space-y-1">
+                                    <div className={`space-y-1 ${hiddenUnless(2)}`}>
                                         <Label htmlFor="proposal-link">{getTranslation("proposal.form_link_label")}</Label>
                                         <Input
                                             id="proposal-link"
@@ -361,7 +399,7 @@ export default function ProposalForm({ proposal: edited }: ProposalFormProps) {
                                         <FieldError message={errors.link} />
                                     </div>
 
-                                    <div className="space-y-2">
+                                    <div className={`space-y-2 ${hiddenUnless(2)}`}>
                                         <Label>{getTranslation("proposal.form_images_label", { max: PROPOSAL_LIMITS.maxImages })}</Label>
                                         <div className="grid grid-cols-3 gap-2">
                                             {keptImages.map((image, index) => (
@@ -416,7 +454,7 @@ export default function ProposalForm({ proposal: edited }: ProposalFormProps) {
                                         </div>
                                     </div>
 
-                                    <div className="space-y-1">
+                                    <div className={`space-y-1 ${hiddenUnless(3)}`}>
                                         <Label>{getTranslation("proposal.form_deadline_label")}</Label>
                                         <div className="flex gap-2">
                                             <Popover>
@@ -461,9 +499,71 @@ export default function ProposalForm({ proposal: edited }: ProposalFormProps) {
                                 </div>
                             )}
                         </div>
+
+                        {wizard && (
+                            <div className="flex gap-2">
+                                {step > 0 && (
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        className="h-11 cursor-pointer text-base"
+                                        disabled={isSaving}
+                                        onClick={() => setStep(step - 1)}
+                                    >
+                                        {getTranslation("proposal.step_previous")}
+                                    </Button>
+                                )}
+                                <Button
+                                    type="submit"
+                                    className="h-11 flex-1 cursor-pointer text-base"
+                                    disabled={isSaving}
+                                    // A double click on "Next" must not publish from the last step.
+                                    onClick={(event) => { if (event.detail > 1) event.preventDefault(); }}
+                                >
+                                    {!isLastStep
+                                        ? getTranslation("proposal.step_next")
+                                        : getTranslation(isSaving ? "proposal.form_submitting" : "proposal.form_submit")}
+                                </Button>
+                            </div>
+                        )}
                     </form>
                 </CardContent>
             </Card>
+
+            {/* Outside the form: the close button of the modal would otherwise submit it. */}
+            <Modal open={showYear} onClose={() => setShowYear(false)} className="flex max-h-[90dvh] flex-col sm:max-w-3xl">
+                <ModalHeader>
+                    <ModalTitle>{getTranslation("proposal.year_view_title")}</ModalTitle>
+                </ModalHeader>
+
+                <div className="min-h-0 flex-1 overflow-y-auto">
+                    <Calendar
+                        mode="multiple"
+                        selected={selectedDays}
+                        onSelect={(days) => { setSelectedDays(days ?? []); clearError("days"); }}
+                        defaultMonth={from && from < today ? from : today}
+                        numberOfMonths={12}
+                        hideNavigation
+                        locale={dateLocale}
+                        disabled={(d) => d < today}
+                        showOutsideDays={false}
+                        className="mx-auto p-0"
+                        classNames={{
+                            months: "grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3",
+                            month: "flex w-56 flex-col gap-2",
+                        }}
+                    />
+                </div>
+
+                {/* A year on screen invites far apart days: say at once when they are too far apart. */}
+                {from && to && differenceInCalendarDays(to, from) + 1 > PROPOSAL_LIMITS.maxWindowDays && (
+                    <FieldError message={getTranslation("proposal.error_window_too_long")} />
+                )}
+
+                <Button type="button" className="w-full cursor-pointer" onClick={() => setShowYear(false)}>
+                    {getTranslation("proposal.year_view_done")}
+                </Button>
+            </Modal>
         </div>
     );
 }
