@@ -80,7 +80,6 @@ Listed in suggested priority order (based on dependencies between them, not fixe
 
 ### 📊 Proposals: Follow-ups
 - Cancel a proposal without deleting it
-- Real-time updates on proposals
 - Public share link for a proposal
 
 ### 🚗 Transportation Coordination

@@ -23,6 +23,7 @@ import { CreateProposalPage } from '@/features/proposal/pages/CreateProposalPage
 import { ProposalDetailsPage } from '@/features/proposal/pages/ProposalDetailsPage'
 import { EditProposalPage } from '@/features/proposal/pages/EditProposalPage'
 import { useRealtimeConnection } from '@/features/realtime/hooks/useRealtimeConnection'
+import { useRealtimeProposals } from '@/features/realtime/hooks/useRealtimeProposals'
 
 const queryClient = new QueryClient()
 
@@ -43,6 +44,7 @@ function App() {
 
     // Starts/stops the shared SignalR connection
     useRealtimeConnection();
+    useRealtimeProposals(queryClient);
 
     // Subscribing here (even unused) forces a re-render of the whole tree when the
     // locale changes, so every getTranslation() call site picks up the new language
