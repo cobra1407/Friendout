@@ -918,6 +918,10 @@
         "title": "Account deleted",
         "message": "Your Friendout account has been deleted."
       },
+      "ProposalModified": {
+        "title": "Proposal updated",
+        "message": "{{OrganizerName}} updated \"{{ActivityName}}\". {{Changes}}"
+      },
       "ProposalConfirmed": {
         "title": "Date confirmed",
         "message": "{{OrganizerName}} set \"{{ActivityName}}\" for {{Date}}."

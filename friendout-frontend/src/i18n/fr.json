@@ -920,6 +920,10 @@
         "title": "Compte supprimé",
         "message": "Votre compte Friendout a été supprimé."
       },
+      "ProposalModified": {
+        "title": "Proposition modifiée",
+        "message": "{{OrganizerName}} a modifié \"{{ActivityName}}\". {{Changes}}"
+      },
       "ProposalConfirmed": {
         "title": "Date confirmée",
         "message": "{{OrganizerName}} a fixé \"{{ActivityName}}\" au {{Date}}."

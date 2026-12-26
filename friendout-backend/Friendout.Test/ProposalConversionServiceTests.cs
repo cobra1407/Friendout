@@ -44,7 +44,12 @@ public class ProposalConversionServiceTests
             Microsoft.Extensions.Options.Options.Create(new AppOptions { Url = "http://localhost" }),
             null!);
 
-        _proposals = new ProposalService(_db, files, NullLogger<ProposalService>.Instance);
+        _proposals = new ProposalService(
+            _db,
+            files,
+            new RecordingDispatcher(),
+            Microsoft.Extensions.Options.Options.Create(new AppOptions { Url = "http://localhost" }),
+            NullLogger<ProposalService>.Instance);
         _notifications = new RecordingDispatcher();
         _conversion = new ProposalConversionService(
             _db,

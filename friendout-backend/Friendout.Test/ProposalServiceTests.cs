@@ -5,6 +5,7 @@ using Friendout.Domain.Enums;
 using Friendout.Domain.Models;
 using Friendout.Infrastructure.Enums;
 using Friendout.Infrastructure.Interfaces;
+using Friendout.Infrastructure.Options;
 using Friendout.Infrastructure.Services;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
@@ -18,6 +19,7 @@ public class ProposalServiceTests
     private FriendoutDbContext _db = null!;
     private ProposalFakeFileService _files = null!;
     private ProposalService _service = null!;
+    private RecordingDispatcher _notifications = null!;
     private User _organizer = null!;
     private User _friend = null!;
 
@@ -28,7 +30,13 @@ public class ProposalServiceTests
     {
         _db = TestDbContextFactory.CreateInMemoryContext(Guid.NewGuid().ToString());
         _files = new ProposalFakeFileService();
-        _service = new ProposalService(_db, _files, NullLogger<ProposalService>.Instance);
+        _notifications = new RecordingDispatcher();
+        _service = new ProposalService(
+            _db,
+            _files,
+            _notifications,
+            Microsoft.Extensions.Options.Options.Create(new AppOptions { Url = "http://localhost" }),
+            NullLogger<ProposalService>.Instance);
 
         _organizer = new User { Name = "Thomas" };
         _friend = new User { Name = "Lea" };
@@ -533,6 +541,36 @@ public class ProposalServiceTests
         result.ErrorMessage.Should().Be("proposal.error_not_organizer");
     }
 
+    [Test]
+    public async Task Update_NotifiesTheInterestedPeopleWhenTheDaysChange()
+    {
+        var created = await CreateAsync();
+        await _service.SetInterestAsync(created.Id, _friend.Id, true);
+        var update = UpdateOf(created);
+        update.ExcludedDays = [created.WindowStart];
+
+        await _service.UpdateProposalAsync(created.Id, update, _organizer.Id);
+
+        var sent = _notifications.Sent.Should().ContainSingle().Subject;
+        sent.UserId.ToString().Should().Be(_friend.Id);
+        sent.Type.Should().Be(NotificationType.ProposalModified);
+        sent.Changes.Should().Contain("days were removed");
+    }
+
+    [Test]
+    public async Task Update_OfTheTitleOnly_NotifiesNobody()
+    {
+        var created = await CreateAsync();
+        await _service.SetInterestAsync(created.Id, _friend.Id, true);
+        var update = UpdateOf(created);
+        update.Title = "Laser game";
+
+        var result = await _service.UpdateProposalAsync(created.Id, update, _organizer.Id);
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        _notifications.Sent.Should().BeEmpty();
+    }
+
     // ---- Delete ----
 
     [Test]
@@ -588,6 +626,18 @@ public class ProposalServiceTests
         var result = await _service.GetProposalByIdAsync("nope", _friend.Id);
 
         result.IsSuccess.Should().BeFalse();
+    }
+
+    /// <summary>Records the notifications instead of sending them.</summary>
+    private sealed class RecordingDispatcher : INotificationDispatcher
+    {
+        public List<(Guid UserId, NotificationType Type, string Changes)> Sent { get; } = new();
+
+        public Task DispatchNotificationAsync(Guid userId, NotificationType type, Dictionary<string, string> data)
+        {
+            Sent.Add((userId, type, data.GetValueOrDefault("Changes", "")));
+            return Task.CompletedTask;
+        }
     }
 
     /// <summary>An in-memory <see cref="IFileService"/> that records what was saved and deleted.</summary>

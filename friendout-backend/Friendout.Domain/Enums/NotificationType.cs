@@ -43,5 +43,8 @@ public enum NotificationType
 
     /// <summary>Triggered for the interested people when a proposal gets its date and becomes an
     /// activity.</summary>
-    ProposalConfirmed
+    ProposalConfirmed,
+
+    /// <summary>A proposal the person is interested in changed in a way that concerns them.</summary>
+    ProposalModified
 }

@@ -11,9 +11,11 @@ using Friendout.Domain.Enums;
 using Friendout.Domain.Models;
 using Friendout.Infrastructure.Enums;
 using Friendout.Infrastructure.Interfaces;
+using Friendout.Infrastructure.Options;
 using Friendout.Infrastructure.Utils;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Friendout.Infrastructure.Services;
 
@@ -28,6 +30,8 @@ public class ProposalService : IProposalService
 
     private readonly FriendoutDbContext _db;
     private readonly IFileService _fileService;
+    private readonly INotificationDispatcher _notificationDispatcher;
+    private readonly AppOptions _appOptions;
     private readonly ILogger<ProposalService> _logger;
 
     /// <summary>
@@ -35,11 +39,20 @@ public class ProposalService : IProposalService
     /// </summary>
     /// <param name="db">The database context.</param>
     /// <param name="fileService">Stores and deletes proposal images.</param>
+    /// <param name="notificationDispatcher">Tells the interested people about the changes that concern them.</param>
+    /// <param name="appOptions">The application options.</param>
     /// <param name="logger">The logger.</param>
-    public ProposalService(FriendoutDbContext db, IFileService fileService, ILogger<ProposalService> logger)
+    public ProposalService(
+        FriendoutDbContext db,
+        IFileService fileService,
+        INotificationDispatcher notificationDispatcher,
+        IOptions<AppOptions> appOptions,
+        ILogger<ProposalService> logger)
     {
         _db = db;
         _fileService = fileService;
+        _notificationDispatcher = notificationDispatcher;
+        _appOptions = appOptions.Value;
         _logger = logger;
     }
 
@@ -240,6 +253,14 @@ public class ProposalService : IProposalService
                 _db.Add(new ProposalImage { ProposalId = proposal.Id, ImageId = image.Id, SortOrder = keptImages.Count + index });
             }
 
+            // What the interested people will be told about, read before the values are replaced.
+            var today = DateOnly.FromDateTime(now);
+            var previousDays = PossibleDays(
+                proposal.WindowStart, proposal.WindowEnd, proposal.ExcludedDays.Select(e => e.Date), today);
+            var newDays = PossibleDays(dto.WindowStart, dto.WindowEnd, dto.ExcludedDays, today);
+            var previousDeadline = proposal.ResponseDeadline;
+            var placeChanged = !IsSamePlace(proposal.Localisation, dto);
+
             var removedFiles = removedImages
                 .Select(pi => FileNameFromUrl(pi.Image.Url))
                 .OfType<string>()
@@ -271,7 +292,7 @@ public class ProposalService : IProposalService
                 .Where(a => a.Date < dto.WindowStart || a.Date > dto.WindowEnd || excludedDays.Contains(a.Date))
                 .ToList());
 
-            if (!IsSamePlace(proposal.Localisation, dto))
+            if (placeChanged)
             {
                 var previous = proposal.Localisation;
                 var localisation = BuildLocalisation(dto);
@@ -288,6 +309,15 @@ public class ProposalService : IProposalService
 
             // Files last: if the save had failed, the proposal would still point at them.
             await DeleteFilesQuietlyAsync(removedFiles);
+
+            // Only what concerns them: a new title, text, link or picture would just be noise.
+            var changes = new ProposalChanges(
+                DaysAdded: newDays.Except(previousDays).Any(),
+                DaysRemoved: previousDays.Except(newDays).Any(),
+                PlaceChanged: placeChanged,
+                DeadlineEarlier: previousDeadline - proposal.ResponseDeadline >= TimeSpan.FromMinutes(1));
+            if (changes.Any)
+                await NotifyChangesAsync(proposal, changes);
 
             var updated = await LoadDtoAsync(proposalId, userId);
             return ServiceResult<ProposalDto>.Success(updated!);
@@ -538,6 +568,88 @@ public class ProposalService : IProposalService
             _logger.LogError(ex, "Failed to save the availabilities for proposal {ProposalId}", proposalId);
             return ServiceResult<ProposalDto>.Failure("An error occurred while saving the availabilities");
         }
+    }
+
+    private sealed record ProposalChanges(bool DaysAdded, bool DaysRemoved, bool PlaceChanged, bool DeadlineEarlier)
+    {
+        public bool Any => DaysAdded || DaysRemoved || PlaceChanged || DeadlineEarlier;
+    }
+
+    /// <summary>The days still to come that people can choose.</summary>
+    private static HashSet<DateOnly> PossibleDays(
+        DateOnly start, DateOnly end, IEnumerable<DateOnly> excluded, DateOnly today)
+    {
+        var days = new HashSet<DateOnly>();
+        for (var day = start > today ? start : today; day <= end; day = day.AddDays(1))
+            days.Add(day);
+
+        days.ExceptWith(excluded);
+        return days;
+    }
+
+    /// <summary>
+    /// Tells the interested people, except the organizer, what changed. The sending itself is not
+    /// awaited, and a failure here never fails the update, which is already saved.
+    /// </summary>
+    private async Task NotifyChangesAsync(Proposal proposal, ProposalChanges changes)
+    {
+        try
+        {
+            var organizerName = await _db.Users
+                .AsNoTracking()
+                .Where(u => u.Id == proposal.CreatedBy)
+                .Select(u => u.Name)
+                .FirstOrDefaultAsync();
+
+            var recipients = await _db.ProposalInterests
+                .AsNoTracking()
+                .Where(i => i.ProposalId == proposal.Id && i.IsInterested && i.UserId != proposal.CreatedBy)
+                .Select(i => new { i.UserId, i.User.Name, Locale = i.User.Preferences != null ? i.User.Preferences.Locale : "en" })
+                .ToListAsync();
+
+            foreach (var recipient in recipients)
+            {
+                var data = new Dictionary<string, string>
+                {
+                    { "UserName", recipient.Name },
+                    { "ActivityName", proposal.Title },
+                    { "OrganizerName", organizerName ?? "" },
+                    { "Changes", DescribeChanges(changes, recipient.Locale) },
+                    { "AppUrl", _appOptions.Url },
+                    { "ProposalId", proposal.Id },
+                    { "Locale", recipient.Locale }
+                };
+
+                _ = _notificationDispatcher.DispatchNotificationAsync(
+                    Guid.Parse(recipient.UserId), NotificationType.ProposalModified, data);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to notify the changes of proposal {ProposalId}", proposal.Id);
+        }
+    }
+
+    /// <summary>Says what changed: the email templates have no conditions.</summary>
+    private static string DescribeChanges(ProposalChanges changes, string locale)
+    {
+        var french = locale.StartsWith("fr", StringComparison.OrdinalIgnoreCase);
+        var parts = new List<string>();
+
+        if (changes.DaysAdded)
+            parts.Add(french ? "des jours ont été ajoutés" : "days were added");
+        if (changes.DaysRemoved)
+            parts.Add(french ? "des jours ont été retirés" : "days were removed");
+        if (changes.PlaceChanged)
+            parts.Add(french ? "le lieu a changé" : "the place changed");
+        if (changes.DeadlineEarlier)
+            parts.Add(french ? "la date limite de réponse a été avancée" : "the answer deadline is now earlier");
+
+        var text = (french ? "Ce qui change : " : "What changed: ") + string.Join(", ", parts) + ".";
+        if (changes.DaysAdded || changes.DaysRemoved)
+            text += french ? " Vérifiez vos disponibilités." : " Check your availabilities.";
+
+        return text;
     }
 
     private const string DeadlinePassedMessage = "proposal.error_deadline_passed";

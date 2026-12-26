@@ -6,6 +6,7 @@ using Friendout.Domain.Enums;
 using Friendout.Domain.Models;
 using Friendout.Infrastructure.Enums;
 using Friendout.Infrastructure.Interfaces;
+using Friendout.Infrastructure.Options;
 using Friendout.Infrastructure.Services;
 using Friendout.Mcp;
 using Friendout.Mcp.Tools;
@@ -28,7 +29,12 @@ public class ProposalToolsTests
     public void SetUp()
     {
         _db = TestDbContextFactory.CreateInMemoryContext(Guid.NewGuid().ToString());
-        var service = new ProposalService(_db, new NoFileService(), NullLogger<ProposalService>.Instance);
+        var service = new ProposalService(
+            _db,
+            new NoFileService(),
+            new NoDispatcher(),
+            Microsoft.Extensions.Options.Options.Create(new AppOptions { Url = "http://localhost" }),
+            NullLogger<ProposalService>.Instance);
         _throttle = new McpWriteThrottle();
         _tools = new ProposalTools(service, _throttle);
 
@@ -129,6 +135,13 @@ public class ProposalToolsTests
             As(_organizer), "Bowling", "Une partie entre amis", Day(7), Day(20), responseDeadline: "2027-01-05T18:00:00");
 
         (await act.Should().ThrowAsync<McpException>()).Which.Message.Should().Contain("offset");
+    }
+
+    /// <summary>The tools under test never notify anyone.</summary>
+    private sealed class NoDispatcher : INotificationDispatcher
+    {
+        public Task DispatchNotificationAsync(Guid userId, NotificationType type, Dictionary<string, string> data)
+            => Task.CompletedTask;
     }
 
     /// <summary>The tools under test never upload images.</summary>
