@@ -39,7 +39,7 @@ public partial class ProposalTools(IProposalService proposalService, McpWriteThr
         ["proposal.error_description_required"] = "The description is required.",
         ["proposal.error_window_invalid"] = "The availability window is invalid.",
         ["proposal.error_window_order"] = "windowEnd must be on or after windowStart.",
-        ["proposal.error_window_too_long"] = "The window cannot exceed 60 days.",
+        ["proposal.error_window_too_long"] = "The window cannot exceed 366 days.",
         ["proposal.error_window_start_past"] = "The window cannot start in the past.",
         ["proposal.error_window_end_past"] = "The window cannot end in the past.",
         ["proposal.error_deadline_past"] = "The response deadline cannot be in the past.",
@@ -99,7 +99,7 @@ public partial class ProposalTools(IProposalService proposalService, McpWriteThr
     [Description("Creates a proposal on behalf of the current user: an idea of activity without a date, for example " +
                  "\"I would like to go bowling this month, anyone interested?\". It is immediately visible to other users, " +
                  "so confirm the details with the user first. The user does not pick a date: the window is the range of days " +
-                 "people can choose from, at most 60 days. If the window is missing, ask the user instead of guessing. " +
+                 "people can choose from, at most 366 days. If the window is missing, ask the user instead of guessing. " +
                  "Give at most one of address, mapLink or virtualUrl.")]
     public async Task<McpCreatedProposal> CreateProposal(
         ClaimsPrincipal user,
@@ -107,7 +107,7 @@ public partial class ProposalTools(IProposalService proposalService, McpWriteThr
         [Description("Text shown to the people who may be interested: 2 to 4 sentences, plain text without markdown. " +
                      "Never invent details the user did not provide (prices, rules, times).")] string description,
         [Description("First day people can choose from, formatted yyyy-MM-dd.")] string windowStart,
-        [Description("Last day people can choose from, formatted yyyy-MM-dd. At most 60 days after windowStart.")] string windowEnd,
+        [Description("Last day people can choose from, formatted yyyy-MM-dd. At most 366 days, windowStart included.")] string windowEnd,
         [Description("After this moment participants can no longer answer, ISO 8601 with an offset. Omit to use the default " +
                      "(two weeks from now, never after windowEnd). At most 30 days from now.")] string? responseDeadline = null,
         [Description("External link (a route, a venue website...), http(s) only.")] string? linkUrl = null,

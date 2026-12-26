@@ -27,8 +27,11 @@ public static class ValidationLimits
     /// <summary>Maximum number of equipment lists a user can own.</summary>
     public const int MaxEquipmentListsPerUser = 50;
 
-    /// <summary>Maximum length, in days, of the window over which a proposal collects availabilities.</summary>
-    public const int MaxProposalWindowDays = 60;
+    /// <summary>
+    /// Maximum length, in days, of the window over which a proposal collects availabilities. One year:
+    /// every unchosen day inside the window is stored, so it cannot be left unbounded.
+    /// </summary>
+    public const int MaxProposalWindowDays = 366;
 
     /// <summary>Maximum number of images on one proposal. Kept low: every viewer downloads them all.</summary>
     public const int MaxProposalImages = 5;
