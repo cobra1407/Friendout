@@ -59,6 +59,46 @@ public static class ProposalValidator
     }
 
     /// <summary>
+    /// Validation applied when a proposal is UPDATED: everything <see cref="Validate"/> checks. The
+    /// "not in the past" rules only apply to what the organizer changes, so a proposal whose window
+    /// has begun or whose deadline has passed can still be edited.
+    /// </summary>
+    /// <param name="input">The new values.</param>
+    /// <param name="currentStart">The window's first day before the change.</param>
+    /// <param name="currentEnd">The window's last day before the change.</param>
+    /// <param name="currentDeadline">The response deadline before the change (UTC).</param>
+    /// <param name="nowUtc">The current moment (UTC).</param>
+    /// <returns>The first error found, or <c>null</c> when the change is valid.</returns>
+    public static string? ValidateForUpdate(
+        IProposalInput input, DateOnly currentStart, DateOnly currentEnd, DateTime currentDeadline, DateTime nowUtc)
+    {
+        var error = Validate(input);
+        if (error is not null)
+            return error;
+
+        var today = DateOnly.FromDateTime(nowUtc);
+        if (input.WindowEnd != currentEnd && input.WindowEnd < today)
+            return "proposal.error_window_end_past";
+        if (input.WindowStart != currentStart && input.WindowStart < today.AddDays(-1))
+            return "proposal.error_window_start_past";
+
+        if (input.ResponseDeadline.HasValue)
+        {
+            var deadline = ToUtc(input.ResponseDeadline.Value);
+            // A form sends the deadline back to the minute: that is not a change.
+            if ((deadline - currentDeadline).Duration() >= TimeSpan.FromMinutes(1))
+            {
+                if (deadline < nowUtc - PastDeadlineTolerance)
+                    return "proposal.error_deadline_past";
+                if (deadline > nowUtc.AddDays(ProposalPolicy.MaxResponseDeadlineDays))
+                    return "proposal.error_deadline_too_far";
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// Returns the first error found in the fields shared by creation and update, or <c>null</c>
     /// when the input is valid.
     /// </summary>

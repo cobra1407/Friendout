@@ -442,6 +442,97 @@ public class ProposalServiceTests
         best.AvailableUsernames.Should().BeEquivalentTo("Thomas", "Paul");
     }
 
+    // ---- Update ----
+
+    private static UpdateProposalDto UpdateOf(ProposalDto proposal) => new()
+    {
+        Title = proposal.Title,
+        Description = proposal.Description,
+        WindowStart = proposal.WindowStart,
+        WindowEnd = proposal.WindowEnd
+    };
+
+    [Test]
+    public async Task Update_ChangesTheFieldsAndThePlace()
+    {
+        var dto = ValidDto();
+        dto.Address = "Rue de la Gare 1, Namur";
+        var created = await CreateAsync(dto);
+        var update = UpdateOf(created);
+        update.Title = "Laser game";
+        update.Address = "Place d'Armes 2, Namur";
+
+        var result = await _service.UpdateProposalAsync(created.Id, update, _organizer.Id);
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        result.Data.Title.Should().Be("Laser game");
+        result.Data.Localisation!.Address.Should().Be("Place d'Armes 2, Namur");
+        (await _db.Localisations.CountAsync()).Should().Be(1);
+    }
+
+    [Test]
+    public async Task Update_DropsOnlyTheAvailabilitiesThatAreNoLongerPossible()
+    {
+        var created = await CreateAsync();
+        var kept = created.WindowStart;
+        var excluded = created.WindowStart.AddDays(1);
+        var outside = created.WindowEnd;
+        await _service.SubmitAvailabilitiesAsync(created.Id, _organizer.Id, [Day(kept), Day(excluded), Day(outside)]);
+        var update = UpdateOf(created);
+        update.WindowEnd = created.WindowEnd.AddDays(-1);
+        update.ExcludedDays = [excluded];
+
+        var result = await _service.UpdateProposalAsync(created.Id, update, _organizer.Id);
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        result.Data.ExcludedDays.Should().Equal(excluded);
+        result.Data.MyAvailabilities.Select(a => a.Date).Should().Equal(kept);
+        result.Data.MyAvailabilitySubmittedAt.Should().NotBeNull();
+    }
+
+    [Test]
+    public async Task Update_RemovesAndAddsImages()
+    {
+        var dto = ValidDto();
+        dto.Images = [Upload("a.webp"), Upload("b.webp")];
+        var created = await CreateAsync(dto);
+        var update = UpdateOf(created);
+        update.RemovedImageIds = [created.Images[0].Id];
+        update.Images = [Upload("c.webp")];
+
+        var result = await _service.UpdateProposalAsync(created.Id, update, _organizer.Id);
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        result.Data.Images.Select(i => i.AltText).Should().Equal("b.webp", "c.webp");
+        (await _db.Images.CountAsync()).Should().Be(2);
+        _files.Deleted.Should().Equal(_files.Saved[0]);
+    }
+
+    [Test]
+    public async Task Update_AcceptsAWindowThatHasAlreadyBegunWhenItIsNotChanged()
+    {
+        var created = await CreateAsync();
+        var entity = await _db.Proposals.SingleAsync();
+        entity.WindowStart = Today.AddDays(-5);
+        await _db.SaveChangesAsync();
+        var update = UpdateOf(created);
+        update.WindowStart = entity.WindowStart;
+
+        var result = await _service.UpdateProposalAsync(created.Id, update, _organizer.Id);
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+    }
+
+    [Test]
+    public async Task Update_IsReservedToTheOrganizer()
+    {
+        var created = await CreateAsync();
+
+        var result = await _service.UpdateProposalAsync(created.Id, UpdateOf(created), _friend.Id);
+
+        result.ErrorMessage.Should().Be("proposal.error_not_organizer");
+    }
+
     // ---- Delete ----
 
     [Test]

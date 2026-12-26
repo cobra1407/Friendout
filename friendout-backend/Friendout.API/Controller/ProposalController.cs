@@ -102,6 +102,39 @@ public class ProposalController : ControllerBase
     }
 
     /// <summary>
+    /// Update an open proposal. Organizer only.
+    /// </summary>
+    [Authorize]
+    [HttpPut("proposals/{proposalId}")]
+    [Consumes("multipart/form-data")]
+    [ProducesResponseType(typeof(ProposalDto), 200)]
+    [ProducesResponseType(400)]
+    [ProducesResponseType(401)]
+    [ProducesResponseType(403)]
+    [ProducesResponseType(404)]
+    public async Task<IActionResult> UpdateProposal([FromRoute] string proposalId, [FromForm] UpdateProposalRequest request)
+    {
+        if (!ModelState.IsValid)
+            return ValidationProblem(ModelState);
+
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized("User ID not found in token");
+
+        try
+        {
+            var dto = ProposalMapper.ToUpdateProposalDto(request);
+            var result = await _proposalService.UpdateProposalAsync(proposalId, dto, userId);
+            return result.IsSuccess ? Ok(result.Data) : ToErrorResult(result.ErrorMessage);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Unhandled error while updating proposal {ProposalId}", proposalId);
+            return StatusCode(500, "An unexpected error occurred while updating the proposal.");
+        }
+    }
+
+    /// <summary>
     /// Delete a proposal with its answers and images. Organizer only.
     /// </summary>
     [Authorize]

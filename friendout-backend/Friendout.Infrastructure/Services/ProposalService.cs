@@ -177,6 +177,131 @@ public class ProposalService : IProposalService
     }
 
     /// <inheritdoc />
+    public async Task<ServiceResult<ProposalDto>> UpdateProposalAsync(string proposalId, UpdateProposalDto dto, string userId)
+    {
+        // New files written to disk so far: removed again if the change ends up not being saved.
+        var savedFiles = new List<string>();
+        var saved = false;
+
+        try
+        {
+            var proposal = await _db.Proposals
+                .Include(p => p.ExcludedDays)
+                .Include(p => p.Images).ThenInclude(pi => pi.Image)
+                .Include(p => p.Localisation)
+                .Include(p => p.Interests).ThenInclude(i => i.Availabilities)
+                .FirstOrDefaultAsync(p => p.Id == proposalId);
+
+            if (proposal is null)
+                return ServiceResult<ProposalDto>.Failure("proposal.error_not_found");
+            if (!string.Equals(proposal.CreatedBy, userId, StringComparison.Ordinal))
+                return ServiceResult<ProposalDto>.Failure("proposal.error_not_organizer");
+            if (proposal.Status != ProposalStatus.Open)
+                return ServiceResult<ProposalDto>.Failure("proposal.error_closed");
+
+            var now = DateTime.UtcNow;
+            var validationError = ProposalValidator.ValidateForUpdate(
+                dto, proposal.WindowStart, proposal.WindowEnd, proposal.ResponseDeadline, now);
+            if (validationError is not null)
+                return ServiceResult<ProposalDto>.Failure(validationError);
+
+            var removedImages = proposal.Images.Where(pi => dto.RemovedImageIds.Contains(pi.ImageId)).ToList();
+            var keptImages = proposal.Images.Except(removedImages).OrderBy(pi => pi.SortOrder).ToList();
+            if (keptImages.Count + dto.Images.Count > ValidationLimits.MaxProposalImages)
+                return ServiceResult<ProposalDto>.Failure("proposal.error_too_many_images");
+
+            for (var position = 0; position < keptImages.Count; position++)
+                keptImages[position].SortOrder = position;
+
+            for (var index = 0; index < dto.Images.Count; index++)
+            {
+                var upload = dto.Images[index];
+
+                string fileName;
+                try { fileName = await _fileService.SaveFileAsync(upload, FileCategory.ActivityImage); }
+                catch (ArgumentException ex)
+                {
+                    _logger.LogInformation(ex, "Rejected an invalid proposal image");
+                    await DeleteFilesQuietlyAsync(savedFiles);
+                    return ServiceResult<ProposalDto>.Failure("proposal.error_image_invalid");
+                }
+                savedFiles.Add(fileName);
+
+                var image = new Image
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    Url = _fileService.GetFileUrl(fileName, FileCategory.ActivityImage),
+                    Name = upload.FileName,
+                    MimeType = upload.ContentType,
+                    Size = upload.Length,
+                    CreatedBy = userId
+                };
+                _db.Images.Add(image);
+                _db.Add(new ProposalImage { ProposalId = proposal.Id, ImageId = image.Id, SortOrder = keptImages.Count + index });
+            }
+
+            var removedFiles = removedImages
+                .Select(pi => FileNameFromUrl(pi.Image.Url))
+                .OfType<string>()
+                .ToList();
+            _db.RemoveRange(removedImages);
+            _db.Images.RemoveRange(removedImages.Select(pi => pi.Image));
+
+            proposal.Title = dto.Title.Trim();
+            proposal.Description = dto.Description.Trim();
+            proposal.LinkUrl = string.IsNullOrWhiteSpace(dto.LinkUrl) ? null : dto.LinkUrl.Trim();
+            proposal.WindowStart = dto.WindowStart;
+            proposal.WindowEnd = dto.WindowEnd;
+            if (dto.ResponseDeadline.HasValue)
+                proposal.ResponseDeadline = ToUtc(dto.ResponseDeadline.Value);
+            // A window made shorter must not leave a deadline after its last day.
+            else if (DateOnly.FromDateTime(proposal.ResponseDeadline) > dto.WindowEnd)
+                proposal.ResponseDeadline = ProposalPolicy.DefaultResponseDeadline(now, dto.WindowEnd);
+            proposal.UpdatedAt = now;
+
+            // Only what changes is touched: a day removed and added again would hit the unique index.
+            var excludedDays = dto.ExcludedDays.ToHashSet();
+            _db.RemoveRange(proposal.ExcludedDays.Where(e => !excludedDays.Contains(e.Date)).ToList());
+            foreach (var day in excludedDays.Except(proposal.ExcludedDays.Select(e => e.Date)).ToList())
+                _db.Add(new ProposalExcludedDay { ProposalId = proposal.Id, Date = day });
+
+            // Availabilities on days that can no longer be chosen are dropped, the others are kept.
+            _db.ProposalAvailabilities.RemoveRange(proposal.Interests
+                .SelectMany(i => i.Availabilities)
+                .Where(a => a.Date < dto.WindowStart || a.Date > dto.WindowEnd || excludedDays.Contains(a.Date))
+                .ToList());
+
+            if (!IsSamePlace(proposal.Localisation, dto))
+            {
+                var previous = proposal.Localisation;
+                var localisation = BuildLocalisation(dto);
+                if (localisation is not null)
+                    _db.Localisations.Add(localisation);
+                proposal.Localisation = localisation;
+                proposal.LocalisationId = localisation?.Id;
+                if (previous is not null)
+                    _db.Localisations.Remove(previous);
+            }
+
+            await _db.SaveChangesAsync();
+            saved = true;
+
+            // Files last: if the save had failed, the proposal would still point at them.
+            await DeleteFilesQuietlyAsync(removedFiles);
+
+            var updated = await LoadDtoAsync(proposalId, userId);
+            return ServiceResult<ProposalDto>.Success(updated!);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to update proposal {ProposalId}", proposalId);
+            if (!saved)
+                await DeleteFilesQuietlyAsync(savedFiles);
+            return ServiceResult<ProposalDto>.Failure("An error occurred while updating the proposal");
+        }
+    }
+
+    /// <inheritdoc />
     public async Task<ServiceResult<bool>> DeleteProposalAsync(string proposalId, string userId)
     {
         try
@@ -508,7 +633,7 @@ public class ProposalService : IProposalService
     /// guarantees at most one of the three fields is filled. The display name is deliberately simple:
     /// the place is only resolved (reverse geocoding of map links) when the proposal becomes an activity.
     /// </summary>
-    private static Localisation? BuildLocalisation(CreateProposalDto dto)
+    private static Localisation? BuildLocalisation(IProposalInput dto)
     {
         if (!string.IsNullOrWhiteSpace(dto.Address))
             return NewLocalisation(LocalisationType.Address, dto, dto.Address.Trim());
@@ -521,7 +646,19 @@ public class ProposalService : IProposalService
         return null;
     }
 
-    private static Localisation NewLocalisation(LocalisationType type, CreateProposalDto dto, string displayName)
+    /// <summary>Whether the place given is the one already saved, so it can be left as it is.</summary>
+    private static bool IsSamePlace(Localisation? current, IProposalInput dto)
+    {
+        static bool Same(string? a, string? b)
+            => string.Equals(a?.Trim() ?? "", b?.Trim() ?? "", StringComparison.Ordinal);
+
+        return Same(current?.Address, dto.Address)
+            && Same(current?.MapLink, dto.MapLink)
+            && Same(current?.VirtualUrl, dto.VirtualUrl)
+            && Same(current?.ChannelName, dto.ChannelName);
+    }
+
+    private static Localisation NewLocalisation(LocalisationType type, IProposalInput dto, string displayName)
         => new()
         {
             Id = Guid.NewGuid().ToString(),

@@ -16,6 +16,22 @@ public static class ProposalMapper
     /// <param name="request">The request received by the API.</param>
     /// <returns>The DTO to give to the service.</returns>
     public static CreateProposalDto ToCreateProposalDto(CreateProposalRequest request)
+        => Map<CreateProposalDto>(request);
+
+    /// <summary>
+    /// Builds the DTO used to update a proposal, with the same handling of the images as at creation.
+    /// </summary>
+    /// <param name="request">The request received by the API.</param>
+    /// <returns>The DTO to give to the service.</returns>
+    public static UpdateProposalDto ToUpdateProposalDto(UpdateProposalRequest request)
+    {
+        var dto = Map<UpdateProposalDto>(request);
+        dto.RemovedImageIds = request.RemovedImageIds ?? [];
+        return dto;
+    }
+
+    private static TDto Map<TDto>(CreateProposalRequest request)
+        where TDto : CreateProposalDto, new()
         => new()
         {
             Title = request.Title,

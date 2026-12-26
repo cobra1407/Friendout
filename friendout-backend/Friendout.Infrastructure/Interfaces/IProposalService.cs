@@ -37,6 +37,16 @@ public interface IProposalService
     Task<ServiceResult<ProposalDto>> CreateProposalAsync(CreateProposalDto dto, string userId);
 
     /// <summary>
+    /// Updates an open proposal. Availabilities on days that are no longer possible (outside the
+    /// window or excluded) are removed, the others are kept.
+    /// </summary>
+    /// <param name="proposalId">The identifier of the proposal to update.</param>
+    /// <param name="dto">The new values, the images to remove and the images to add.</param>
+    /// <param name="userId">The identifier of the user performing the change; must be the organizer.</param>
+    /// <returns>The updated proposal, or a failure if it cannot be found, is not open, the user is not its organizer or validation fails.</returns>
+    Task<ServiceResult<ProposalDto>> UpdateProposalAsync(string proposalId, UpdateProposalDto dto, string userId);
+
+    /// <summary>
     /// Permanently deletes a proposal with its answers, its images (database rows and files) and its place.
     /// </summary>
     /// <param name="proposalId">The identifier of the proposal to delete.</param>
