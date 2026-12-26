@@ -121,7 +121,7 @@ public class ProposalService : IProposalService
                 WindowEnd = dto.WindowEnd,
                 ResponseDeadline = dto.ResponseDeadline.HasValue
                     ? ToUtc(dto.ResponseDeadline.Value)
-                    : ProposalPolicy.DefaultResponseDeadline(now, dto.WindowEnd),
+                    : ProposalPolicy.DefaultResponseDeadline(now, dto.WindowStart, dto.WindowEnd),
                 LinkUrl = string.IsNullOrWhiteSpace(dto.LinkUrl) ? null : dto.LinkUrl.Trim(),
                 Status = ProposalStatus.Open,
                 CreatedBy = userId,
@@ -266,6 +266,7 @@ public class ProposalService : IProposalService
             var newDays = PossibleDays(dto.WindowStart, dto.WindowEnd, dto.ExcludedDays, today);
             var previousDeadline = proposal.ResponseDeadline;
             var placeChanged = !IsSamePlace(proposal.Localisation, dto);
+            var startChanged = proposal.WindowStart != dto.WindowStart;
 
             var removedFiles = removedImages
                 .Select(pi => FileNameFromUrl(pi.Image.Url))
@@ -281,9 +282,11 @@ public class ProposalService : IProposalService
             proposal.WindowEnd = dto.WindowEnd;
             if (dto.ResponseDeadline.HasValue)
                 proposal.ResponseDeadline = ToUtc(dto.ResponseDeadline.Value);
-            // A window made shorter must not leave a deadline after its last day.
-            else if (DateOnly.FromDateTime(proposal.ResponseDeadline) > dto.WindowEnd)
-                proposal.ResponseDeadline = ProposalPolicy.DefaultResponseDeadline(now, dto.WindowEnd);
+            // A window made shorter or moved earlier must not leave a deadline that is now too late.
+            else if (DateOnly.FromDateTime(proposal.ResponseDeadline) > dto.WindowEnd
+                || (startChanged && DateOnly.FromDateTime(proposal.ResponseDeadline)
+                    > ProposalPolicy.LatestResponseDeadlineDay(now, dto.WindowStart)))
+                proposal.ResponseDeadline = ProposalPolicy.DefaultResponseDeadline(now, dto.WindowStart, dto.WindowEnd);
             proposal.UpdatedAt = now;
 
             // Only what changes is touched: a day removed and added again would hit the unique index.

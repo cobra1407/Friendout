@@ -9,7 +9,6 @@ import {
     endOfMonth,
     format,
     isSameDay,
-    min,
     startOfDay,
     startOfMonth,
 } from "date-fns";
@@ -33,7 +32,7 @@ import { useCreateProposal, useUpdateProposal } from "@/features/proposal/hooks/
 import type { Proposal } from "@/features/proposal/types/proposal.type";
 import { getProposalErrorMessage } from "@/features/proposal/utils/proposalErrors";
 import { PROPOSAL_LIMITS } from "@/features/proposal/utils/proposalLimits";
-import { eachDay, fromDateOnly, toDateOnly } from "@/features/proposal/utils/proposalDates";
+import { defaultResponseDeadline, eachDay, fromDateOnly, latestResponseDeadline, toDateOnly } from "@/features/proposal/utils/proposalDates";
 import { getLang, getTranslation } from "@/i18n";
 import { getLocalisationDisplayText } from "@/lib/maps";
 import { resolveMediaUrl } from "@/lib/media";
@@ -171,7 +170,7 @@ export default function ProposalForm({ proposal: edited }: ProposalFormProps) {
         if (pickedDeadline && differenceInCalendarDays(pickedDeadline, today) > PROPOSAL_LIMITS.maxDeadlineDays) {
             found.deadline = getTranslation("proposal.error_deadline_too_far");
         }
-        if (pickedDeadline && to && pickedDeadline > endOfDay(to)) {
+        if (pickedDeadline && from && pickedDeadline > latestResponseDeadline(new Date(), from)) {
             found.deadline = getTranslation("proposal.error_deadline_after_window");
         }
 
@@ -212,8 +211,11 @@ export default function ProposalForm({ proposal: edited }: ProposalFormProps) {
             windowStart: toDateOnly(from),
             windowEnd: toDateOnly(to),
             excludedDays: excludedDays.map(toDateOnly),
-            // The chosen day counts until its end.
-            responseDeadline: pickedDeadline ? endOfDay(pickedDeadline) : undefined,
+            // The chosen day counts until its end. A new proposal also sends the default one, which
+            // only the browser can compute in the organizer's time zone.
+            responseDeadline: pickedDeadline
+                ? endOfDay(pickedDeadline)
+                : edited ? undefined : defaultResponseDeadline(new Date(), from, to),
             linkUrl,
             localisation,
             images,
@@ -344,15 +346,15 @@ export default function ProposalForm({ proposal: edited }: ProposalFormProps) {
                             </Button>
                         )}
 
-                        {wizard && isLastStep && to && (
+                        {wizard && isLastStep && from && to && (
                             <ProposalPreview
                                 title={title}
                                 description={description}
                                 images={previews}
                                 days={sortedDays}
                                 place={localisation ? getLocalisationDisplayText(localisation) : null}
-                                // Without a picked deadline the API takes the default one, never after the last day.
-                                deadline={pickedDeadline ?? min([addDays(today, PROPOSAL_LIMITS.defaultDeadlineDays), to])}
+                                // Without a picked deadline the default one applies.
+                                deadline={pickedDeadline ?? defaultResponseDeadline(new Date(), from, to)}
                             />
                         )}
 
@@ -478,7 +480,9 @@ export default function ProposalForm({ proposal: edited }: ProposalFormProps) {
                                                         selected={deadline}
                                                         onSelect={(value) => { setDeadline(value); clearError("deadline"); }}
                                                         locale={dateLocale}
-                                                        disabled={(d) => d < today || d > addDays(today, PROPOSAL_LIMITS.maxDeadlineDays)}
+                                                        disabled={(d) => d < today
+                                                            || d > addDays(today, PROPOSAL_LIMITS.maxDeadlineDays)
+                                                            || (!!from && d > latestResponseDeadline(new Date(), from))}
                                                     />
                                                 </PopoverContent>
                                             </Popover>
@@ -491,7 +495,7 @@ export default function ProposalForm({ proposal: edited }: ProposalFormProps) {
                                         </div>
                                         {!edited && (
                                             <p className="text-xs text-muted-foreground">
-                                                {getTranslation("proposal.form_deadline_hint", { days: PROPOSAL_LIMITS.defaultDeadlineDays })}
+                                                {getTranslation("proposal.form_deadline_hint")}
                                             </p>
                                         )}
                                         <FieldError message={errors.deadline} />

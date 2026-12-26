@@ -1,6 +1,7 @@
-import { addDays, format, parse } from "date-fns";
+import { addDays, endOfDay, format, max, min, parse, subDays } from "date-fns";
 import { getLocale, getTranslation } from "@/i18n";
 import { DayPart, type DayPartFlags } from "@/features/proposal/types/proposal.type";
+import { PROPOSAL_LIMITS } from "@/features/proposal/utils/proposalLimits";
 
 const DATE_ONLY_FORMAT = "yyyy-MM-dd";
 
@@ -9,6 +10,22 @@ export const toDateOnly = (date: Date): string => format(date, DATE_ONLY_FORMAT)
 
 /** Reads a yyyy-MM-dd string as that day at local midnight (never shifted by the time zone). */
 export const fromDateOnly = (value: string): Date => parse(value, DATE_ONLY_FORMAT, new Date());
+
+/**
+ * The last moment a response deadline can be set to, in local time: the end of the day before the
+ * first day, or of today when that day is already over.
+ */
+export const latestResponseDeadline = (now: Date, firstDay: Date): Date =>
+    max([endOfDay(subDays(firstDay, 1)), endOfDay(now)]);
+
+/**
+ * The deadline of a new proposal when the organizer picks none, in local time. Same rule as the
+ * API (ProposalPolicy.DefaultResponseDeadline): the end of the day before the first day (tonight
+ * when the first day is today), at most 14 days from now, and never after the last day.
+ */
+export const defaultResponseDeadline = (now: Date, firstDay: Date, lastDay: Date): Date => {
+    return min([addDays(now, PROPOSAL_LIMITS.defaultDeadlineDays), latestResponseDeadline(now, firstDay), endOfDay(lastDay)]);
+};
 
 /** A yyyy-MM-dd day in the current language, short ('12 janv. 2027'). */
 export const formatDay = (value: string): string =>
