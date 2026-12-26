@@ -21,6 +21,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useLocaleStore } from '@/i18n/locale.store'
 import { CreateProposalPage } from '@/features/proposal/pages/CreateProposalPage'
 import { ProposalDetailsPage } from '@/features/proposal/pages/ProposalDetailsPage'
+import { EditProposalPage } from '@/features/proposal/pages/EditProposalPage'
 import { useRealtimeConnection } from '@/features/realtime/hooks/useRealtimeConnection'
 
 const queryClient = new QueryClient()
@@ -68,6 +69,7 @@ function App() {
                             <Route path="/proposals" element={<Navigate to="/activities" replace />} />
                             <Route path="/proposals/create" element={<CreateProposalPage />} />
                             <Route path="/proposals/:id" element={<ProposalDetailsPage />} />
+                            <Route path="/proposals/:id/edit" element={<EditProposalPage />} />
                             <Route path="/admin" element={<AdminPage />} />
                             <Route path="/preferences" element={<PreferencesPage />} />
                             <Route path="/equipment" element={<EquipmentListsPage />} />

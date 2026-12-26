@@ -34,10 +34,12 @@ interface BackHeaderProps {
     /** Given once the proposal is loaded. */
     onShare?: () => void;
     /** Only given to the organizer of an open proposal. */
+    onEdit?: () => void;
+    /** Only given to the organizer of an open proposal. */
     onDelete?: () => void;
 }
 
-const BackHeader = ({ onBack, onShare, onDelete }: BackHeaderProps) => (
+const BackHeader = ({ onBack, onShare, onEdit, onDelete }: BackHeaderProps) => (
     <header className="bg-background shadow-sm border-b">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div className="flex h-16 items-center justify-between gap-3">
@@ -51,6 +53,12 @@ const BackHeader = ({ onBack, onShare, onDelete }: BackHeaderProps) => (
                         <Button type="button" variant="outline" className="flex cursor-pointer items-center gap-2" onClick={onShare}>
                             <Share2 className="h-4 w-4" />
                             <span className="hidden sm:inline">{getTranslation("common.share")}</span>
+                        </Button>
+                    )}
+                    {onEdit && (
+                        <Button type="button" variant="outline" className="flex cursor-pointer items-center gap-2" onClick={onEdit}>
+                            <Pencil className="h-4 w-4" />
+                            <span className="hidden sm:inline">{getTranslation("proposal.edit")}</span>
                         </Button>
                     )}
                     {onDelete && (
@@ -106,7 +114,7 @@ export const ProposalDetailsPage = () => {
         );
     }
 
-    const canDelete = proposal.isOrganizer && proposal.status === ProposalStatus.Open;
+    const canManage = proposal.isOrganizer && proposal.status === ProposalStatus.Open;
 
     // A proposal has no public page: the link leads to this one, which needs an account.
     const handleShare = () => shareLink(proposal.title, window.location.href);
@@ -117,7 +125,8 @@ export const ProposalDetailsPage = () => {
                 <BackHeader
                     onBack={goBack}
                     onShare={handleShare}
-                    onDelete={canDelete ? () => setConfirmDelete(true) : undefined}
+                    onEdit={canManage ? () => navigate(`/proposals/${proposal.id}/edit`) : undefined}
+                    onDelete={canManage ? () => setConfirmDelete(true) : undefined}
                 />
             }
         >

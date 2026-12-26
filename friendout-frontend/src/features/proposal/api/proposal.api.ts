@@ -25,6 +25,11 @@ export interface CreateProposalPayload {
     images: File[];
 }
 
+/** The edit form: every value replaces the current one, `images` are the pictures to add. */
+export interface UpdateProposalPayload extends CreateProposalPayload {
+    removedImageIds: string[];
+}
+
 /** The chosen date and time, plus what the proposal is missing to become an activity. */
 export interface ConvertProposalPayload {
     date: string;
@@ -128,6 +133,15 @@ export async function getProposalById(id: string): Promise<Proposal> {
 
 export async function createProposal(payload: CreateProposalPayload): Promise<Proposal> {
     const response = await api.post<ApiProposal>("/proposals", buildProposalFormData(payload));
+    return mapProposalFromApi(response.data);
+}
+
+/** Organizer only. Without a response deadline the current one is kept. */
+export async function updateProposal(id: string, payload: UpdateProposalPayload): Promise<Proposal> {
+    const formData = buildProposalFormData(payload);
+    payload.removedImageIds.forEach((imageId) => formData.append("RemovedImageIds", imageId));
+
+    const response = await api.put<ApiProposal>(`/proposals/${id}`, formData);
     return mapProposalFromApi(response.data);
 }
 

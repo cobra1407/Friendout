@@ -8,8 +8,10 @@ import {
     getProposals,
     setProposalInterest,
     submitProposalAvailabilities,
+    updateProposal,
     type ConvertProposalPayload,
     type CreateProposalPayload,
+    type UpdateProposalPayload,
 } from "@/features/proposal/api/proposal.api";
 import type { Proposal, ProposalAvailabilityDay } from "@/features/proposal/types/proposal.type";
 
@@ -99,6 +101,11 @@ function useAnswerMutation<TVariables>(
             qc.invalidateQueries({ queryKey: bestDatesKey(id) });
         },
     });
+}
+
+/** A change can drop availabilities, so the best dates are refreshed too. */
+export function useUpdateProposal(id: string) {
+    return useAnswerMutation(id, (payload: UpdateProposalPayload) => updateProposal(id, payload));
 }
 
 export function useSetProposalInterest(id: string) {
