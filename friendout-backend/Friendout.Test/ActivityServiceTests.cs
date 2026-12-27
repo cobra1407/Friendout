@@ -833,6 +833,75 @@ public class ActivityServiceTests
         geocoding.LastCall!.Value.Lng.Should().BeApproximately(5.6290291, 0.0001);
     }
 
+    [Test]
+    public async Task DeleteActivityAsync_WithCover_RemovesTheImageAndItsFile()
+    {
+        await using var context = TestDbContextFactory.CreateInMemoryContext(nameof(DeleteActivityAsync_WithCover_RemovesTheImageAndItsFile));
+        var activity = await AddActivityWithCoverAsync(context);
+        var files = new RecordingFileService();
+
+        var result = await CreateService(context, fileService: files).DeleteActivityAsync(activity.Id, activity.CreatedBy!);
+
+        result.IsSuccess.Should().BeTrue();
+        context.Images.Should().BeEmpty();
+        files.Deleted.Should().Equal("old.webp");
+    }
+
+    [Test]
+    public async Task UpdateActivityAsync_WhenCoverIsRemoved_DeletesItsFile()
+    {
+        await using var context = TestDbContextFactory.CreateInMemoryContext(nameof(UpdateActivityAsync_WhenCoverIsRemoved_DeletesItsFile));
+        var activity = await AddActivityWithCoverAsync(context);
+        var files = new RecordingFileService();
+
+        var result = await CreateService(context, fileService: files).UpdateActivityAsync(new UpdateActivityDto
+        {
+            Id = activity.Id, Title = activity.Title, Description = activity.Description,
+            StartAt = activity.StartAt, EndAt = activity.EndAt!.Value, RemoveImage = true,
+            RequiredEquipmentNames = [], SubActivities = []
+        }, activity.CreatedBy!);
+
+        result.IsSuccess.Should().BeTrue();
+        context.Images.Should().BeEmpty();
+        files.Deleted.Should().Equal("old.webp");
+    }
+
+    private static async Task<Activity> AddActivityWithCoverAsync(FriendoutDbContext context)
+    {
+        var creator = new User { Id = "creator-cover", Name = "Creator", Email = "cover@example.com" };
+        var image = new Image
+        {
+            Id = "image-1", Url = "http://localhost/uploads/activities/old.webp", Name = "old.webp",
+            MimeType = "image/webp", Size = 1, CreatedBy = creator.Id
+        };
+        var activity = new Activity
+        {
+            Id = "activity-cover", Title = "Bowling", Description = "Some description",
+            StartAt = DateTime.UtcNow.AddDays(1), EndAt = DateTime.UtcNow.AddDays(1).AddHours(1),
+            CreatedBy = creator.Id, Creator = creator, ImageId = image.Id, Image = image,
+            Localisation = new Localisation { Id = "loc-cover", Type = LocalisationType.Address, DisplayName = "Paris" }
+        };
+
+        context.Users.Add(creator);
+        context.Activities.Add(activity);
+        await context.SaveChangesAsync();
+        return activity;
+    }
+
+    private sealed class RecordingFileService : IFileService
+    {
+        public List<string> Deleted { get; } = [];
+
+        public Task<string> SaveFileAsync(FileUpload file, FileCategory category) => Task.FromResult("new.webp");
+        public Task DeleteFileAsync(string fileName, FileCategory category)
+        {
+            Deleted.Add(fileName);
+            return Task.CompletedTask;
+        }
+        public string GetFilePath(string fileName, FileCategory category) => fileName;
+        public string GetFileUrl(string fileName, FileCategory category) => $"/uploads/activities/{fileName}";
+    }
+
     private static CreateActivityDto BuildMinimalCreateDto(DateTime startAt) => new()
     {
         Title = "UTC Test Activity", Description = "Testing UTC hour preservation",
@@ -841,12 +910,13 @@ public class ActivityServiceTests
         RequiredEquipmentNames = [], SubActivities = []
     };
 
-    private static ActivityService CreateService(FriendoutDbContext context, IGeocodingService? geocodingService = null)
+    private static ActivityService CreateService(
+        FriendoutDbContext context, IGeocodingService? geocodingService = null, IFileService? fileService = null)
     {
         return new ActivityService(
             context,
             TestLogger<ActivityService>.Instance,
-            new NoopFileService(),
+            fileService ?? new NoopFileService(),
             new NoopNotificationDispatcher(),
             new NoopActivitiesHubNotifier(),
             new NoopScopeFactory(),
