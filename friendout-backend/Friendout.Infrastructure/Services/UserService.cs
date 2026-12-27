@@ -32,11 +32,13 @@ public class UserService : IUserService
     }
 
     /// <summary>
-    /// Returns true if no user exists in the database yet (used to assign Admin to the first user).
+    /// Returns true if no real user exists in the database yet (used to assign Admin to the first user).
+    /// The fake accounts of the development seeders do not count.
     /// </summary>
     private async Task<bool> IsFirstUserAsync()
     {
-        return !await _friendoutDbContext.Users.AnyAsync();
+        return !await _friendoutDbContext.Users.AnyAsync(u =>
+            u.Email == null || !u.Email.EndsWith(SeedAccounts.EmailDomain));
     }
 
     /// <inheritdoc />
