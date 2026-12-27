@@ -26,8 +26,11 @@ export function formatNotification(
 
     const key = knownTypes.includes(type) ? type : "default"
 
-    const title   = getTranslation(`notifications.types.${key}.title`,   payload)
-    const message = getTranslation(`notifications.types.${key}.message`, payload)
+    // Notifications saved before "what changed" existed have no Changes value.
+    const params = { Changes: "", ...payload }
+
+    const title   = getTranslation(`notifications.types.${key}.title`,   params)
+    const message = getTranslation(`notifications.types.${key}.message`, params).trim()
 
     return { title, message }
 }

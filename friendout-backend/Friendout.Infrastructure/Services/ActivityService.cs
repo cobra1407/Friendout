@@ -624,6 +624,9 @@ public class ActivityService : IActivityService
                     Name = sa.Name.Trim(), sa.StartTime, sa.EndTime, sa.Description, sa.Price, sa.Address, sa.MapLink, sa.VirtualUrl, sa.ChannelName
                 }).ToList();
 
+            // Read before anything is edited, to tell afterwards whether participants are concerned.
+            var before = ActivityAlert.Capture(activity, await LoadSubActivitiesAsync(activity.Id));
+
             if (activityDto.RemoveImage && activity.Image != null)
             {
                 var removeParts = activity.Image.Url.Split('/', StringSplitOptions.RemoveEmptyEntries);
@@ -777,24 +780,30 @@ public class ActivityService : IActivityService
 
             await _friendoutDbContext.SaveChangesAsync();
 
-            // Notify all participating users that the activity has been modified.
+            // Only tell people about what concerns them.
+            var changes = ActivityAlert.Compare(
+                before, ActivityAlert.Capture(activity, await LoadSubActivitiesAsync(activity.Id)));
+
             // Fire-and-forget — notification failure must never block the update response.
-            _ = NotifyParticipantsAsync(
-                activityId: activity.Id,
-                excludeUserId: userId,
-                type: NotificationType.ActivityModified,
-                buildData: (participantId, participantName, locale) => new Dictionary<string, string>
-                {
-                    { "UserName",          participantName },
-                    { "ActivityName",      activity.Title },
-                    { "Date",              LocaleHelper.FormatDate(activity.StartAt, "f", locale) },
-                    { "Location",          activity.Localisation?.DisplayName ?? "" },
-                    { "OrganizerName",     activity.Creator?.Name ?? "" },
-                    { "AppUrl",            _appOptions.Url },
-                    { "ActivityId",        activity.Id },
-                    { "ActivityImageUrl",  activity.Image?.Url ?? $"{_appOptions.Url}/email-assets/default-activity-card.webp" }
-                }
-            );
+            if (changes.Any)
+                _ = NotifyParticipantsAsync(
+                    activityId: activity.Id,
+                    excludeUserId: userId,
+                    type: NotificationType.ActivityModified,
+                    includeMaybe: true,
+                    buildData: (participantId, participantName, locale) => new Dictionary<string, string>
+                    {
+                        { "UserName",          participantName },
+                        { "Changes",           changes.Describe(locale) },
+                        { "ActivityName",      activity.Title },
+                        { "Date",              LocaleHelper.FormatDate(activity.StartAt, "f", locale) },
+                        { "Location",          activity.Localisation?.DisplayName ?? "" },
+                        { "OrganizerName",     activity.Creator?.Name ?? "" },
+                        { "AppUrl",            _appOptions.Url },
+                        { "ActivityId",        activity.Id },
+                        { "ActivityImageUrl",  activity.Image?.Url ?? $"{_appOptions.Url}/email-assets/default-activity-card.webp" }
+                    }
+                );
 
             var updatedActivityDto = await _friendoutDbContext.Activities.AsNoTracking().Where(a => a.Id == activity.Id)
                 .Select(a => new ActivityDto
@@ -865,11 +874,18 @@ public class ActivityService : IActivityService
         return ServiceResult<ActivityDto>.Success(activityDto);
     }
 
+    private Task<List<SubActivity>> LoadSubActivitiesAsync(string activityId)
+        => _friendoutDbContext.SubActivities
+            .Include(sa => sa.Localisation)
+            .Where(sa => sa.ActivityId == activityId)
+            .ToListAsync();
+
     private async Task NotifyParticipantsAsync(
         string activityId,
         string excludeUserId,
         NotificationType type,
-        Func<string, string, string, Dictionary<string, string>> buildData)
+        Func<string, string, string, Dictionary<string, string>> buildData,
+        bool includeMaybe = false)
     {
         try
         {
@@ -882,7 +898,8 @@ public class ActivityService : IActivityService
                     up.ActivityId == activityId &&
                     up.UserId != excludeUserId &&
                     up.SubActivityId == null &&
-                    up.Status == ParticipationStatus.Participating)
+                    (up.Status == ParticipationStatus.Participating ||
+                        (includeMaybe && up.Status == ParticipationStatus.Maybe)))
                 .Select(up => new { up.UserId, up.User.Name, Locale = up.User.Preferences != null ? up.User.Preferences.Locale : "en" })
                 .Distinct()
                 .ToListAsync();
