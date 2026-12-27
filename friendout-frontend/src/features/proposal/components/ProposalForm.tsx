@@ -205,17 +205,21 @@ export default function ProposalForm({ proposal: edited }: ProposalFormProps) {
         }
         if (Object.keys(found).length > 0 || !from || !to) return;
 
+        const savedDeadlineNoLongerFits = edited !== undefined && savedDeadline !== undefined
+            && (savedDeadline > endOfDay(to)
+                || (toDateOnly(from) !== edited.windowStart && savedDeadline > latestResponseDeadline(new Date(), from)));
+
         const payload = {
             title,
             description,
             windowStart: toDateOnly(from),
             windowEnd: toDateOnly(to),
             excludedDays: excludedDays.map(toDateOnly),
-            // The chosen day counts until its end. A new proposal also sends the default one, which
-            // only the browser can compute in the organizer's time zone.
+            // The chosen day counts until its end. The default one is also sent when it applies, as
+            // only the browser can compute it in the organizer's time zone.
             responseDeadline: pickedDeadline
                 ? endOfDay(pickedDeadline)
-                : edited ? undefined : defaultResponseDeadline(new Date(), from, to),
+                : !edited || savedDeadlineNoLongerFits ? defaultResponseDeadline(new Date(), from, to) : undefined,
             linkUrl,
             localisation,
             images,
