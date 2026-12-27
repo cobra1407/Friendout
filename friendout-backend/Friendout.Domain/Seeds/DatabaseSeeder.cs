@@ -41,14 +41,18 @@ namespace Friendout.Domain.Seeds
                 case "activities":
                     await ActivitySeeder.SeedAsync(db);
                     break;
-                case "wishlists":
-                    // await WishlistSeeder.Seed(db);
+                case "proposals":
+                    await ProposalSeeder.SeedAsync(db);
+                    break;
+                case "equipmentlists":
+                    await EquipmentListSeeder.SeedAsync(db);
                     break;
                 default:
+                    // Order matters: users first, and activities before proposals.
                     await UserSeeder.SeedAsync(db);
                     await ActivitySeeder.SeedAsync(db);
-                    //await WishlistSeeder.Seed(db);
-                    // ajouter d'autres seeders ici
+                    await ProposalSeeder.SeedAsync(db);
+                    await EquipmentListSeeder.SeedAsync(db);
                     break;
             }
         }
