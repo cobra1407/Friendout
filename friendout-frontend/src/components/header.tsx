@@ -3,11 +3,7 @@ import { useNavigate } from "react-router";
 import { Eye, PartyPopper, Compass, Heart, Sparkles, Search, ThumbsUp, Gift } from "lucide-react";
 import { UserMenu } from "./UserMenu";
 import { getTranslation } from "@/i18n";
-import { getCurrentSeason } from "@/lib/utils/season.utils";
-import summerLogo from "@/assets/images/friendout-summer.svg";
-import winterLogo from "@/assets/images/friendout-winter.svg";
-import autumnLogo from "@/assets/images/friendout-autumn.svg";
-import springLogo from "@/assets/images/friendout-spring.svg";
+import { getSeasonLogo } from "@/lib/seasonLogo";
 import { OrganizeButton } from "@/features/proposal/components/OrganizeButton";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { NotificationBell } from "@/features/notifications/components/NotificationBell";
@@ -43,13 +39,7 @@ export const Header = ({ onCreateActivity, onLogout, isPublicPage = false, searc
     const tagline = getTranslation(`public_activity_page.header_tagline_${taglineIndex + 1}`);
     const TaglineIcon = TAGLINE_ICONS[taglineIndex];
 
-    const logoFriendout: Record<string, string> = {
-        spring: springLogo,
-        summer: summerLogo,
-        autumn: autumnLogo,
-        winter: winterLogo,
-    };
-    const logoPath = logoFriendout[getCurrentSeason()];
+    const logoPath = getSeasonLogo();
 
     const handleLogoClick = () => {
         if (isPublicPage && !user) {
