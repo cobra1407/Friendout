@@ -182,7 +182,12 @@ export default function ProposalIdeaCard({
         </div>
 
         {/* Outside the clickable card: clicks inside the modal must not open the details page. */}
-        <Modal open={askAvailabilities && !deadlinePassed} onClose={() => setAskAvailabilities(false)} className="max-w-lg">
+        <Modal
+            open={askAvailabilities && !deadlinePassed}
+            onClose={() => setAskAvailabilities(false)}
+            // Wide enough for two months side by side; scrolls when they stack on a small screen.
+            className="max-h-[90dvh] overflow-y-auto sm:max-w-xl"
+        >
             <ModalHeader>
                 <ModalTitle className="[overflow-wrap:anywhere]">{proposal.title}</ModalTitle>
                 <ModalDescription>{getTranslation("proposal.availability_title")}</ModalDescription>
