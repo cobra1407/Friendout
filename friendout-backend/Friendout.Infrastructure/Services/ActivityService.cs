@@ -417,6 +417,9 @@ public class ActivityService : IActivityService
     /// <inheritdoc />
     public async Task<ServiceResult<ActivityDto>> CreateActivityAsync(CreateActivityDto createActivityDto, string userId)
     {
+        // Set while an uploaded file is not yet referenced by a saved activity.
+        string? unsavedImageUrl = null;
+
         try
         {
             // Validate everything before any side effect (image upload, DB writes).
@@ -443,6 +446,7 @@ public class ActivityService : IActivityService
                 catch (ArgumentException ex) { return ServiceResult<ActivityDto>.Failure($"Image invalide : {ex.Message}"); }
 
                 var fileUrl = _fileService.GetFileUrl(fileName, FileCategory.ActivityImage);
+                unsavedImageUrl = fileUrl;
                 var image = new Image
                 {
                     Id = Guid.NewGuid().ToString(), Url = fileUrl,
@@ -537,6 +541,7 @@ public class ActivityService : IActivityService
             }
 
             await _friendoutDbContext.SaveChangesAsync();
+            unsavedImageUrl = null;
 
             var updatedActivityDto = await _friendoutDbContext.Activities.AsNoTracking().Where(a => a.Id == activity.Id)
                 .Select(a => new ActivityDto
@@ -575,6 +580,7 @@ public class ActivityService : IActivityService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to create activity");
+            await DeleteImageFileAsync(unsavedImageUrl);
             return ServiceResult<ActivityDto>.Failure("An error occurred while creating the activity");
         }
     }
@@ -582,6 +588,9 @@ public class ActivityService : IActivityService
     /// <inheritdoc />
     public async Task<ServiceResult<ActivityDto>> UpdateActivityAsync(UpdateActivityDto activityDto, string userId)
     {
+        // Set while an uploaded file is not yet referenced by the saved activity.
+        string? unsavedImageUrl = null;
+
         try
         {
             // Validate everything before any side effect (image upload/deletion, DB writes).
@@ -624,30 +633,27 @@ public class ActivityService : IActivityService
                     Name = sa.Name.Trim(), sa.StartTime, sa.EndTime, sa.Description, sa.Price, sa.Address, sa.MapLink, sa.VirtualUrl, sa.ChannelName
                 }).ToList();
 
+            // Read before anything is edited, to tell afterwards whether participants are concerned.
+            var before = ActivityAlert.Capture(activity, await LoadSubActivitiesAsync(activity.Id));
+
+            // The previous file is only deleted once the change is saved.
+            string? obsoleteImageUrl = null;
+
             if (activityDto.RemoveImage && activity.Image != null)
             {
-                var removeParts = activity.Image.Url.Split('/', StringSplitOptions.RemoveEmptyEntries);
-                var removeFileName = removeParts.Length > 0 ? removeParts[^1] : null;
-                if (!string.IsNullOrWhiteSpace(removeFileName))
-                    try { await _fileService.DeleteFileAsync(removeFileName, FileCategory.ActivityImage); } catch { }
+                obsoleteImageUrl = activity.Image.Url;
                 _friendoutDbContext.Images.Remove(activity.Image);
                 activity.ImageId = null;
                 activity.Image = null;
             }
             else if (activityDto.ActivityImage != null)
             {
-                string? previousFileName = null;
-                if (activity.Image?.Url is { Length: > 0 } previousUrl)
-                {
-                    var parts = previousUrl.Split('/', StringSplitOptions.RemoveEmptyEntries);
-                    previousFileName = parts.Length > 0 ? parts[^1] : null;
-                }
+                obsoleteImageUrl = activity.Image?.Url;
                 string newFileName;
                 try { newFileName = await _fileService.SaveFileAsync(activityDto.ActivityImage, FileCategory.ActivityImage); }
                 catch (ArgumentException ex) { return ServiceResult<ActivityDto>.Failure($"Image invalide : {ex.Message}"); }
                 var fileUrl = _fileService.GetFileUrl(newFileName, FileCategory.ActivityImage);
-                if (!string.IsNullOrWhiteSpace(previousFileName))
-                    try { await _fileService.DeleteFileAsync(previousFileName, FileCategory.ActivityImage); } catch { }
+                unsavedImageUrl = fileUrl;
                 if (activity.Image is null)
                 {
                     var image = new Image { Id = Guid.NewGuid().ToString(), Url = fileUrl, Name = activityDto.ActivityImage.FileName, MimeType = activityDto.ActivityImage.ContentType, Size = activityDto.ActivityImage.Length, CreatedBy = userId };
@@ -776,25 +782,33 @@ public class ActivityService : IActivityService
             }
 
             await _friendoutDbContext.SaveChangesAsync();
+            unsavedImageUrl = null;
+            await DeleteImageFileAsync(obsoleteImageUrl);
 
-            // Notify all participating users that the activity has been modified.
+            // Only tell people about what concerns them.
+            var changes = ActivityAlert.Compare(
+                before, ActivityAlert.Capture(activity, await LoadSubActivitiesAsync(activity.Id)));
+
             // Fire-and-forget — notification failure must never block the update response.
-            _ = NotifyParticipantsAsync(
-                activityId: activity.Id,
-                excludeUserId: userId,
-                type: NotificationType.ActivityModified,
-                buildData: (participantId, participantName, locale) => new Dictionary<string, string>
-                {
-                    { "UserName",          participantName },
-                    { "ActivityName",      activity.Title },
-                    { "Date",              LocaleHelper.FormatDate(activity.StartAt, "f", locale) },
-                    { "Location",          activity.Localisation?.DisplayName ?? "" },
-                    { "OrganizerName",     activity.Creator?.Name ?? "" },
-                    { "AppUrl",            _appOptions.Url },
-                    { "ActivityId",        activity.Id },
-                    { "ActivityImageUrl",  activity.Image?.Url ?? $"{_appOptions.Url}/email-assets/default-activity-card.webp" }
-                }
-            );
+            if (changes.Any)
+                _ = NotifyParticipantsAsync(
+                    activityId: activity.Id,
+                    excludeUserId: userId,
+                    type: NotificationType.ActivityModified,
+                    includeMaybe: true,
+                    buildData: (participantId, participantName, locale) => new Dictionary<string, string>
+                    {
+                        { "UserName",          participantName },
+                        { "Changes",           changes.Describe(locale) },
+                        { "ActivityName",      activity.Title },
+                        { "Date",              LocaleHelper.FormatDate(activity.StartAt, "f", locale) },
+                        { "Location",          activity.Localisation?.DisplayName ?? "" },
+                        { "OrganizerName",     activity.Creator?.Name ?? "" },
+                        { "AppUrl",            _appOptions.Url },
+                        { "ActivityId",        activity.Id },
+                        { "ActivityImageUrl",  activity.Image?.Url ?? $"{_appOptions.Url}/email-assets/default-activity-card.webp" }
+                    }
+                );
 
             var updatedActivityDto = await _friendoutDbContext.Activities.AsNoTracking().Where(a => a.Id == activity.Id)
                 .Select(a => new ActivityDto
@@ -818,6 +832,7 @@ public class ActivityService : IActivityService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to update activity");
+            await DeleteImageFileAsync(unsavedImageUrl);
             return ServiceResult<ActivityDto>.Failure("An error occurred while updating the activity");
         }
     }
@@ -826,7 +841,7 @@ public class ActivityService : IActivityService
     public async Task<ServiceResult<ActivityDto>> DeleteActivityAsync(string activityId, string userId)
     {
         var activity = await _friendoutDbContext.Activities
-            .Include(a => a.SubActivities).Include(a => a.Creator).Include(a => a.Localisation)
+            .Include(a => a.SubActivities).Include(a => a.Creator).Include(a => a.Localisation).Include(a => a.Image)
             .FirstOrDefaultAsync(a => a.Id == activityId && a.Creator != null && a.Creator.Id == userId);
 
         if (activity == null)
@@ -853,23 +868,52 @@ public class ActivityService : IActivityService
                 { "OrganizerName",    activity.Creator?.Name ?? "" },
                 { "CancelReason",     "N/A" },
                 { "AppUrl",           _appOptions.Url },
-                { "ActivityImageUrl", activity.Image?.Url ?? $"{_appOptions.Url}/email-assets/default-activity-card.webp" }
+                // The cover is deleted with the activity, so the e-mail cannot link to it.
+                { "ActivityImageUrl", $"{_appOptions.Url}/email-assets/default-activity-card.webp" }
             }
         );
 
+        var imageUrl = activity.Image?.Url;
         _friendoutDbContext.Activities.Remove(activity);
+        if (activity.Image is not null)
+            _friendoutDbContext.Images.Remove(activity.Image);
         await _friendoutDbContext.SaveChangesAsync();
+        await DeleteImageFileAsync(imageUrl);
 
         _ = _hubNotifier.NotifyDeletedActivityAsync(activity.Id);
 
         return ServiceResult<ActivityDto>.Success(activityDto);
     }
 
+    /// <summary>Removes an uploaded cover from disk. A failure is logged and never fails the caller.</summary>
+    private async Task DeleteImageFileAsync(string? url)
+    {
+        var fileName = url?[(url.LastIndexOf('/') + 1)..];
+        if (string.IsNullOrWhiteSpace(fileName))
+            return;
+
+        try
+        {
+            await _fileService.DeleteFileAsync(fileName, FileCategory.ActivityImage);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Could not delete activity image {FileName}", fileName);
+        }
+    }
+
+    private Task<List<SubActivity>> LoadSubActivitiesAsync(string activityId)
+        => _friendoutDbContext.SubActivities
+            .Include(sa => sa.Localisation)
+            .Where(sa => sa.ActivityId == activityId)
+            .ToListAsync();
+
     private async Task NotifyParticipantsAsync(
         string activityId,
         string excludeUserId,
         NotificationType type,
-        Func<string, string, string, Dictionary<string, string>> buildData)
+        Func<string, string, string, Dictionary<string, string>> buildData,
+        bool includeMaybe = false)
     {
         try
         {
@@ -882,7 +926,8 @@ public class ActivityService : IActivityService
                     up.ActivityId == activityId &&
                     up.UserId != excludeUserId &&
                     up.SubActivityId == null &&
-                    up.Status == ParticipationStatus.Participating)
+                    (up.Status == ParticipationStatus.Participating ||
+                        (includeMaybe && up.Status == ParticipationStatus.Maybe)))
                 .Select(up => new { up.UserId, up.User.Name, Locale = up.User.Preferences != null ? up.User.Preferences.Locale : "en" })
                 .Distinct()
                 .ToListAsync();

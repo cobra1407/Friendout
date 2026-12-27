@@ -1,4 +1,6 @@
 using Friendout.Domain.Context;
+using Friendout.Infrastructure.Enums;
+using Friendout.Infrastructure.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Quartz;
 
@@ -45,7 +47,10 @@ public class OrphanedActivityCleanupJob : IJob
 
             var cutoff = DateTime.UtcNow.AddDays(-GracePeriodDays);
 
+            var fileService = scope.ServiceProvider.GetRequiredService<IFileService>();
+
             var toDelete = await db.Activities
+                .Include(a => a.Image)
                 .Where(a => a.CreatedBy == null && a.StartAt < cutoff)
                 .ToListAsync(cancellationToken);
 
@@ -55,8 +60,28 @@ public class OrphanedActivityCleanupJob : IJob
                 return;
             }
 
+            var images = toDelete.Where(a => a.Image is not null).Select(a => a.Image!).ToList();
+
             db.Activities.RemoveRange(toDelete);
+            db.Images.RemoveRange(images);
             await db.SaveChangesAsync(cancellationToken);
+
+            // Files are only removed from disk once the database changes are saved.
+            foreach (var image in images)
+            {
+                var fileName = image.Url[(image.Url.LastIndexOf('/') + 1)..];
+                if (fileName.Length == 0)
+                    continue;
+
+                try
+                {
+                    await fileService.DeleteFileAsync(fileName, FileCategory.ActivityImage);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "OrphanedActivityCleanupJob: could not delete image {FileName}", fileName);
+                }
+            }
 
             _logger.LogWarning(
                 "OrphanedActivityCleanupJob removed {Count} orphaned activities older than {Cutoff:yyyy-MM-dd}",

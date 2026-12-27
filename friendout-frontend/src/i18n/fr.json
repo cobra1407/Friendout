@@ -53,7 +53,7 @@
     },
     "confirm_update_modal": {
       "title": "Modifier l'activité ?",
-      "description": "Les participants seront notifiés par email de cette modification.",
+      "description": "Les participants ne sont prévenus que si la date, le lieu, le prix ou le programme changent.",
       "button_confirm": "Confirmer",
       "button_cancel": "Annuler"
     },
@@ -904,7 +904,7 @@
     "types": {
       "ActivityModified": {
         "title": "Activité modifiée",
-        "message": "L'activité \"{{ActivityName}}\" a été mise à jour par {{OrganizerName}}."
+        "message": "L'activité \"{{ActivityName}}\" a été mise à jour par {{OrganizerName}}. {{Changes}}"
       },
       "ActivityCanceled": {
         "title": "Activité annulée",
