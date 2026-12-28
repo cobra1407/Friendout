@@ -19,170 +19,325 @@ public static class ActivitySeeder
         string[] Titles,
         string[] Descriptions,
         string[] SubActivityNames,
-        string[] Equipments);
+        string[] Equipments,
+        bool IsOnline = false);
+
+    private const int AmountOfActivities = 36;
+
+    private static readonly string[] Comments =
+    [
+        "Count me in!",
+        "Can someone give me a lift from Namur?",
+        "I'll bring the drinks.",
+        "Is there any parking nearby?",
+        "I'll be 20 minutes late, start without me.",
+        "Is it still on if it rains?",
+        "That was great, when do we do it again?",
+        "Are beginners welcome?",
+        "Here is the route I had in mind: https://www.komoot.com/tour/123456789",
+        "Quick reminder: bring something warm, it gets chilly in the evening. I also have a free seat in my car if anyone needs it."
+    ];
 
     private static readonly ActivityTemplate[] Templates =
     [
         new ActivityTemplate(
-            Titles: ["Randonnée au sommet du Puy de Dôme", "Balade en forêt de Fontainebleau", "Trek dans les Calanques de Marseille", "Randonnée nocturne sous les étoiles"],
+            Titles: ["Hike in the High Fens", "Walk in the Sonian Forest", "Trek through the Semois valley", "Night hike under the stars"],
             Descriptions:
             [
-                "Une randonnée de quelques heures à travers des paysages magnifiques, prévoir de bonnes chaussures et de l'eau.",
-                "Balade tranquille en pleine nature, accessible à tous niveaux, parfaite pour discuter entre amis.",
-                "Sortie sportive avec un bon dénivelé, pique-nique prévu au sommet."
+                "A few hours of hiking through beautiful landscapes, bring good shoes and water.",
+                "A relaxed walk in nature, suitable for all levels, perfect for catching up.",
+                "A sporty outing with a decent climb, picnic planned at the top."
             ],
-            SubActivityNames: ["Montée", "Pause pique-nique", "Point de vue", "Descente"],
-            Equipments: ["Chaussures de randonnée", "Sac à dos", "Gourde", "Bâtons de marche", "Coupe-vent", "Lampe frontale"]),
+            SubActivityNames: ["Climb", "Picnic break", "Viewpoint", "Descent"],
+            Equipments: ["Hiking boots", "Backpack", "Water bottle", "Walking poles", "Windbreaker", "Headlamp"]),
 
         new ActivityTemplate(
-            Titles: ["Week-end camping au bord du lac", "Bivouac en montagne", "Camping sauvage en forêt"],
+            Titles: ["Camping weekend by the lake", "Mountain bivouac", "Wild camping in the woods"],
             Descriptions:
             [
-                "Deux jours de camping avec feu de camp, jeux et baignade si la météo le permet.",
-                "Une nuit sous les étoiles loin de tout, déconnexion garantie.",
-                "Week-end détente en pleine nature avec activités pour tous les goûts."
+                "Two days of camping with a campfire, games and a swim if the weather allows.",
+                "A night under the stars far from everything, the perfect way to disconnect.",
+                "A relaxing weekend outdoors with something for everyone."
             ],
-            SubActivityNames: ["Installation du camp", "Feu de camp", "Randonnée matinale", "Rangement du site"],
-            Equipments: ["Tente", "Sac de couchage", "Matelas gonflable", "Lampe frontale", "Réchaud de camping", "Glacière"]),
+            SubActivityNames: ["Pitching camp", "Campfire", "Morning hike", "Cleaning up"],
+            Equipments: ["Tent", "Sleeping bag", "Air mattress", "Headlamp", "Camping stove", "Cooler"]),
 
         new ActivityTemplate(
-            Titles: ["Match de foot entre amis", "Tournoi de volley sur la plage", "Session de basket au parc"],
+            Titles: ["Friendly football match", "Beach volleyball tournament", "Basketball in the park"],
             Descriptions:
             [
-                "Match amical, tous niveaux bienvenus, ambiance détendue garantie.",
-                "Petit tournoi convivial, pensez à venir avec une tenue de sport.",
-                "Session sportive suivie d'un moment convivial pour récupérer ensemble."
+                "A friendly match, all levels welcome, relaxed atmosphere guaranteed.",
+                "A small, friendly tournament, remember to wear sports clothes.",
+                "A sports session followed by some time to recover together."
             ],
-            SubActivityNames: ["Échauffement", "Match", "Temps de récupération"],
-            Equipments: ["Ballon", "Maillots", "Chasubles", "Sifflet", "Filet"]),
+            SubActivityNames: ["Warm-up", "Match", "Cool-down"],
+            Equipments: ["Ball", "Jerseys", "Bibs", "Whistle", "Net"]),
 
         new ActivityTemplate(
-            Titles: ["Soirée jeux de société", "Tournoi de jeux vidéo", "Escape game entre amis"],
+            Titles: ["Board game night", "Video game tournament", "Escape room with friends"],
             Descriptions:
             [
-                "Une soirée conviviale autour de plusieurs jeux, boissons et grignotage prévus.",
-                "Tournoi amical avec quelques lots à la clé, ambiance bonne humeur assurée.",
-                "Session d'énigmes en équipe, réservation faite à l'avance."
+                "A cosy evening with several games, drinks and snacks provided.",
+                "A friendly tournament with a few prizes, good mood guaranteed.",
+                "Team puzzle solving, booked in advance."
             ],
-            SubActivityNames: ["Accueil", "Premières parties", "Pause goûter", "Finale"],
-            Equipments: ["Jeux de société", "Cartes", "Dés", "Manettes"]),
+            SubActivityNames: ["Welcome", "First rounds", "Snack break", "Final"],
+            Equipments: ["Board games", "Playing cards", "Dice", "Controllers"]),
 
         new ActivityTemplate(
-            Titles: ["Barbecue entre amis", "Repas de crémaillère", "Brunch du dimanche"],
+            Titles: ["Barbecue with friends", "Housewarming dinner", "Sunday brunch"],
             Descriptions:
             [
-                "Repas convivial en extérieur, chacun ramène un plat ou une boisson.",
-                "On se retrouve autour d'un bon repas fait maison pour fêter ça ensemble.",
-                "Brunch tranquille pour bien démarrer le dimanche."
+                "An outdoor meal, everyone brings a dish or a drink.",
+                "Let's celebrate together over a good home-cooked meal.",
+                "A quiet brunch to start Sunday the right way."
             ],
-            SubActivityNames: ["Préparatifs", "Apéritif", "Repas", "Digestif"],
-            Equipments: ["Barbecue", "Charbon", "Glacière", "Ustensiles de cuisine", "Vaisselle réutilisable"]),
+            SubActivityNames: ["Preparation", "Drinks", "Meal", "Nightcap"],
+            Equipments: ["Barbecue", "Charcoal", "Cooler", "Cooking utensils", "Reusable tableware"]),
 
         new ActivityTemplate(
-            Titles: ["Sortie kayak sur la rivière", "Session paddle au lac", "Après-midi voile"],
+            Titles: ["Kayaking down the river", "Paddleboarding on the lake", "Sailing afternoon"],
             Descriptions:
             [
-                "Descente de rivière tranquille, encadrement possible pour les débutants.",
-                "Initiation ou perfectionnement selon le niveau de chacun, matériel fourni sur place.",
-                "Sortie nautique avec pique-nique sur une plage accessible uniquement par l'eau."
+                "A calm river descent, guidance available for beginners.",
+                "Beginner or improver, whatever your level, gear provided on site.",
+                "A day on the water with a picnic on a beach only reachable by boat."
             ],
-            SubActivityNames: ["Briefing sécurité", "Mise à l'eau", "Navigation", "Retour au ponton"],
-            Equipments: ["Combinaison néoprène", "Kayak", "Gilet de sauvetage", "Palmes", "Sac étanche"]),
+            SubActivityNames: ["Safety briefing", "Launch", "On the water", "Back to the jetty"],
+            Equipments: ["Wetsuit", "Kayak", "Life jacket", "Fins", "Dry bag"]),
 
         new ActivityTemplate(
-            Titles: ["Session d'escalade en salle", "Grimpe en falaise", "Bloc entre amis"],
+            Titles: ["Indoor climbing session", "Crag climbing", "Bouldering with friends"],
             Descriptions:
             [
-                "Session grimpe pour tous niveaux, initiation possible sur place.",
-                "Sortie en extérieur, encadrement par un grimpeur expérimenté du groupe.",
-                "Ambiance décontractée autour du bloc, parfait pour progresser en groupe."
+                "Climbing for all levels, introduction available on site.",
+                "An outdoor outing led by an experienced climber from the group.",
+                "A laid-back bouldering session, great for improving together."
             ],
-            SubActivityNames: ["Échauffement", "Voies faciles", "Voies difficiles", "Étirements"],
-            Equipments: ["Baudrier", "Corde d'escalade", "Chaussons d'escalade", "Casque", "Magnésie"]),
+            SubActivityNames: ["Warm-up", "Easy routes", "Hard routes", "Stretching"],
+            Equipments: ["Harness", "Climbing rope", "Climbing shoes", "Helmet", "Chalk"]),
 
         new ActivityTemplate(
-            Titles: ["Sortie vélo dans la campagne", "Balade VTT en forêt", "Rando vélo urbaine"],
+            Titles: ["Countryside bike ride", "Mountain biking in the forest", "City cycling tour"],
             Descriptions:
             [
-                "Parcours tranquille adapté à tous, pause photo prévue en chemin.",
-                "Sortie plus sportive avec quelques passages techniques.",
-                "Balade urbaine à la découverte de nouveaux quartiers à vélo."
+                "An easy route for everyone, with a photo stop on the way.",
+                "A sportier ride with a few technical sections.",
+                "Discover new neighbourhoods by bike."
             ],
-            SubActivityNames: ["Départ", "Pause ravitaillement", "Arrivée"],
-            Equipments: ["Vélo", "Casque", "Kit de réparation", "Antivol", "Gourde"]),
+            SubActivityNames: ["Departure", "Refreshment stop", "Arrival"],
+            Equipments: ["Bike", "Helmet", "Repair kit", "Bike lock", "Water bottle"]),
 
         new ActivityTemplate(
-            Titles: ["Journée ski entre amis", "Week-end snowboard", "Initiation raquettes en montagne"],
+            Titles: ["Ski day with friends", "Snowboard weekend", "Snowshoeing for beginners"],
             Descriptions:
             [
-                "Journée sur les pistes, tous niveaux bienvenus, pause au chalet en milieu de journée.",
-                "Week-end détente à la montagne entre glisse et raclette.",
-                "Balade en raquettes accessible aux débutants, encadrement possible."
+                "A day on the slopes, all levels welcome, with a lunch break at the chalet.",
+                "A relaxing weekend in the mountains between riding and raclette.",
+                "A beginner-friendly snowshoe walk, guidance available."
             ],
-            SubActivityNames: ["Matinée sur les pistes", "Pause déjeuner", "Après-midi sur les pistes", "Après-ski"],
-            Equipments: ["Skis", "Chaussures de ski", "Casque", "Lunettes de ski", "Gants"]),
+            SubActivityNames: ["Morning on the slopes", "Lunch break", "Afternoon on the slopes", "Après-ski"],
+            Equipments: ["Skis", "Ski boots", "Helmet", "Ski goggles", "Gloves"]),
 
         new ActivityTemplate(
-            Titles: ["Séance cinéma entre amis", "Sortie théâtre", "Concert en plein air"],
+            Titles: ["Movie night out", "Evening at the theatre", "Open-air concert"],
             Descriptions:
             [
-                "Séance suivie d'un verre pour débriefer le film.",
-                "Sortie culturelle, réservation des places à faire à l'avance.",
-                "Concert en extérieur, pensez à prévoir une couverture pour s'installer."
+                "The film, then a drink to talk it over.",
+                "A cultural evening, seats need to be booked in advance.",
+                "An outdoor concert, bring a blanket to sit on."
             ],
-            SubActivityNames: ["Séance", "Débrief autour d'un verre"],
-            Equipments: ["Billets", "Couverture de pique-nique"])
+            SubActivityNames: ["Show", "Drinks and debrief"],
+            Equipments: ["Tickets", "Picnic blanket"]),
+
+        new ActivityTemplate(
+            Titles: ["Friday bowling", "Karting afternoon", "Laser tag with the crew"],
+            Descriptions:
+            [
+                "Booked for the group, confirm you are coming so we can adjust the number of places.",
+                "A friendly competition, last place buys the round."
+            ],
+            SubActivityNames: ["First round", "Rematch", "Closing drink"],
+            Equipments: ["Socks", "Trainers"]),
+
+        new ActivityTemplate(
+            Titles: ["Minecraft night", "Rocket League tournament", "Online role-playing session"],
+            Descriptions:
+            [
+                "Meet on the voice channel, the server opens fifteen minutes early.",
+                "An online evening, beginners welcome."
+            ],
+            SubActivityNames: ["Setup", "Main session", "Debrief"],
+            Equipments: ["Headset", "Controllers"],
+            IsOnline: true)
     ];
 
+    /// <summary>
+    /// Creates fake activities (past, ongoing and upcoming), only if there is no activity yet.
+    /// Nothing is created without fake users, so real accounts never get invented answers.
+    /// </summary>
+    /// <param name="db">The database context.</param>
     public static async Task SeedAsync(FriendoutDbContext db)
     {
-        int amountActivityToSeed = 20;
-
         if (db.Activities.Any())
             return;
 
-        var user = db.Users.FirstOrDefault();
-        string userId = user?.Id ?? Guid.NewGuid().ToString(); // fallback si aucun user
+        var users = SeedData.FakeUsers(db);
+        if (users.Count == 0)
+            return;
 
         var faker = new Faker();
         var equipmentCache = await GetOrCreateEquipmentAsync(db, Templates.SelectMany(t => t.Equipments));
+        var now = DateTime.UtcNow;
 
-        for (int i = 0; i < amountActivityToSeed; i++)
+        for (var i = 0; i < AmountOfActivities; i++)
         {
-            var template = faker.PickRandom(Templates);
+            // Cycling through the templates guarantees that every kind of activity shows up.
+            var template = Templates[i % Templates.Length];
 
-            var localisation = new Localisation
+            // The first activities are past ones, then one ongoing, one tomorrow, the rest upcoming.
+            var startAt = i switch
             {
-                Type = LocalisationType.Address,
-                Address = faker.Address.FullAddress()
+                < 8 => now.Date.AddDays(-faker.Random.Int(2, 90)).AddHours(faker.Random.Int(8, 19)),
+                8 => now.AddHours(-1),
+                9 => now.AddDays(1),
+                _ => now.Date.AddDays(faker.Random.Int(2, 120)).AddHours(faker.Random.Int(8, 19))
             };
-            db.Localisations.Add(localisation);
 
-            var startAt = faker.Date.Future();
-            var endAt = startAt.AddHours(faker.Random.Double(2, 8));
+            // Some activities have no end, some last several days.
+            var endAt = startAt.AddHours(i % 13 == 7 ? 50 : faker.Random.Int(2, 6));
+            var hasEnd = i % 9 != 5;
+
+            var createdAt = (startAt < now ? startAt : now).AddDays(-faker.Random.Int(1, 30));
+            var creator = faker.Random.ListItem(users);
 
             var activity = new Activity
             {
                 Id = Guid.NewGuid().ToString(),
-                Title = faker.PickRandom(template.Titles),
-                Description = faker.PickRandom(template.Descriptions),
+                Title = faker.Random.ArrayElement(template.Titles),
+                Description = faker.Random.ArrayElement(template.Descriptions),
                 StartAt = startAt,
-                EndAt = endAt,
-                Localisation = localisation,
-                EstimatedPrice = faker.Random.Bool(0.7f) ? Math.Round(faker.Random.Double(0, 200), 2) : null,
-                ImageId = null,
-                CreatedBy = userId,
-                CreatedAt = DateTime.UtcNow,
-                UpdatedAt = DateTime.UtcNow
+                EndAt = hasEnd ? endAt : null,
+                Localisation = template.IsOnline ? SeedData.VirtualPlace(faker) : SeedData.PhysicalPlace(faker),
+                // No price, free, or paid.
+                EstimatedPrice = (i % 4) switch
+                {
+                    0 => null,
+                    1 => 0,
+                    _ => Math.Round(faker.Random.Double(3, 120), 2)
+                },
+                CreatedBy = creator.Id,
+                CreatedAt = createdAt,
+                UpdatedAt = createdAt,
+                // Marked as sent so the reminder service does not email the fake users.
+                ReminderSentAt = now
             };
 
-            AddSubActivities(db, faker, activity, template, startAt, endAt);
+            // Edge cases for the layout: very long title, long unbroken URL in the description.
+            if (i == 10)
+                activity.Title = "A big day of activities with friends: hiking, barbecue, outdoor games and an evening around the fire to finish";
+            if (i == 11)
+                activity.Description += " https://www.example.com/a-deliberately-very-long-link-without-any-space-to-test-line-wrapping-in-cards-and-on-the-detail-page";
+
+            var participants = AddParticipants(faker, activity, creator, users, createdAt);
+
+            var participating = participants.Count(p => p.Status == ParticipationStatus.Participating);
+            activity.MaxParticipants = (i % 5) switch
+            {
+                0 => participating,     // full
+                1 => participating + 2, // almost full
+                _ => null               // no limit
+            };
+
+            AddSubActivities(faker, activity, template, startAt, endAt, participants);
             AddEquipments(faker, activity, template, equipmentCache);
+            AddBroughtEquipments(faker, activity, participants);
+            AddComments(faker, activity, users, createdAt, now);
 
             db.Activities.Add(activity);
         }
 
         await db.SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// Adds the creator and a random group of users, with a mix of answers.
+    /// </summary>
+    private static List<UserParticipation> AddParticipants(
+        Faker faker, Activity activity, User creator, List<User> users, DateTime createdAt)
+    {
+        var others = users.Where(u => u.Id != creator.Id).ToList();
+        var invited = faker.Random.ListItems(others, faker.Random.Int(0, Math.Min(12, others.Count)));
+
+        var participants = invited
+            .Select(u => new UserParticipation
+            {
+                ActivityId = activity.Id,
+                UserId = u.Id,
+                Status = faker.Random.WeightedRandom(
+                    [ParticipationStatus.Participating, ParticipationStatus.Maybe, ParticipationStatus.NotParticipating],
+                    [0.65f, 0.2f, 0.15f]),
+                CreatedAt = createdAt
+            })
+            .Append(new UserParticipation
+            {
+                ActivityId = activity.Id,
+                UserId = creator.Id,
+                Status = ParticipationStatus.Participating,
+                CreatedAt = createdAt
+            })
+            .ToList();
+
+        foreach (var participation in participants)
+            activity.UserParticipations.Add(participation);
+
+        return participants;
+    }
+
+    /// <summary>
+    /// Makes some participants bring part of the equipment of the activity.
+    /// </summary>
+    private static void AddBroughtEquipments(
+        Faker faker, Activity activity, List<UserParticipation> participants)
+    {
+        var coming = participants.Where(p => p.Status == ParticipationStatus.Participating).ToList();
+        if (coming.Count == 0)
+            return;
+
+        // Leaves some equipment unclaimed on purpose.
+        foreach (var needed in activity.ActivityEquipments!.Where(_ => faker.Random.Bool(0.6f)))
+        {
+            activity.UserEquipments.Add(new UserEquipment
+            {
+                ActivityId = activity.Id,
+                EquipmentId = needed.EquipmentId,
+                UserId = faker.Random.ListItem(coming).UserId,
+                Quantity = faker.Random.Int(1, needed.Quantity)
+            });
+        }
+    }
+
+    /// <summary>
+    /// Adds 0 to 5 comments to the activity.
+    /// </summary>
+    private static void AddComments(
+        Faker faker, Activity activity, List<User> users, DateTime createdAt, DateTime now)
+    {
+        var count = faker.Random.Int(0, 5);
+
+        for (var i = 0; i < count; i++)
+        {
+            var postedAt = faker.Date.Between(createdAt, now);
+
+            activity.Comments.Add(new ActivityComment
+            {
+                ActivityId = activity.Id,
+                UserId = faker.Random.ListItem(users).Id,
+                Content = faker.Random.ArrayElement(Comments),
+                CreatedAt = postedAt,
+                UpdatedAt = postedAt
+            });
+        }
     }
 
     /// <summary>
@@ -195,7 +350,8 @@ public static class ActivitySeeder
         var distinctNames = equipmentNames.Distinct().ToList();
         var existing = db.Equipment
             .Where(e => distinctNames.Contains(e.Name))
-            .ToDictionary(e => e.Name);
+            // Same case-insensitive comparison as the unique index of the database.
+            .ToDictionary(e => e.Name, StringComparer.OrdinalIgnoreCase);
 
         foreach (var name in distinctNames)
         {
@@ -215,15 +371,18 @@ public static class ActivitySeeder
     }
 
     /// <summary>
-    /// Adds 1 to 3 sub-activities to <paramref name="activity"/>, each with its own
-    /// localisation and a time slot contained within the parent activity's window.
+    /// Adds 0 to 3 sub-activities to <paramref name="activity"/>, each with its own
+    /// localisation, answers and a time slot contained within the parent activity's window.
     /// </summary>
     private static void AddSubActivities(
-        FriendoutDbContext db, Faker faker, Activity activity, ActivityTemplate template,
-        DateTime startAt, DateTime endAt)
+        Faker faker, Activity activity, ActivityTemplate template,
+        DateTime startAt, DateTime endAt, List<UserParticipation> participants)
     {
-        int subActivityCount = faker.Random.Int(1, Math.Min(3, template.SubActivityNames.Length));
-        var chosenNames = faker.PickRandom(template.SubActivityNames, subActivityCount).ToList();
+        var subActivityCount = faker.Random.Int(0, Math.Min(3, template.SubActivityNames.Length));
+        // Keeps the order of the template, so that "Descent" never comes before "Climb".
+        var chosenNames = faker.Random.ArrayElements(template.SubActivityNames, subActivityCount)
+            .OrderBy(name => Array.IndexOf(template.SubActivityNames, name))
+            .ToList();
 
         var totalMinutes = Math.Max(1, (endAt - startAt).TotalMinutes);
         var sliceLength = totalMinutes / chosenNames.Count;
@@ -233,26 +392,39 @@ public static class ActivitySeeder
             var subStart = startAt.AddMinutes(sliceLength * i);
             var subEnd = subStart.AddMinutes(sliceLength * faker.Random.Double(0.5, 1));
 
-            var subLocalisation = new Localisation
-            {
-                Type = LocalisationType.Address,
-                Address = faker.Address.FullAddress()
-            };
-            db.Localisations.Add(subLocalisation);
+            var subLocalisation = template.IsOnline
+                ? SeedData.VirtualPlace(faker)
+                : SeedData.PhysicalPlace(faker);
 
-            activity.SubActivities.Add(new SubActivity
+            var subActivity = new SubActivity
             {
                 Id = Guid.NewGuid().ToString(),
                 Name = chosenNames[i],
                 Localisation = subLocalisation,
                 StartTime = subStart,
                 EndTime = subEnd,
-                Description = faker.Lorem.Sentence(),
+                Description = faker.Random.Bool(0.6f) ? $"{chosenNames[i]}: we meet on site." : null,
                 Price = faker.Random.Bool(0.3f) ? Math.Round(faker.Random.Double(0, 50), 2) : null,
                 ActivityId = activity.Id,
-                CreatedAt = DateTime.UtcNow,
-                UpdatedAt = DateTime.UtcNow
-            });
+                CreatedAt = activity.CreatedAt,
+                UpdatedAt = activity.UpdatedAt
+            };
+
+            activity.SubActivities.Add(subActivity);
+
+            foreach (var participant in participants
+                         .Where(p => p.Status != ParticipationStatus.NotParticipating && faker.Random.Bool(0.6f)))
+            {
+                activity.UserParticipations.Add(new UserParticipation
+                {
+                    ActivityId = activity.Id,
+                    SubActivity = subActivity,
+                    SubActivityId = subActivity.Id,
+                    UserId = participant.UserId,
+                    Status = participant.Status,
+                    CreatedAt = participant.CreatedAt
+                });
+            }
         }
     }
 
@@ -264,7 +436,7 @@ public static class ActivitySeeder
         Dictionary<string, Equipment> equipmentCache)
     {
         int equipmentCount = faker.Random.Int(2, Math.Min(5, template.Equipments.Length));
-        var chosenNames = faker.PickRandom(template.Equipments, equipmentCount).ToList();
+        var chosenNames = faker.Random.ArrayElements(template.Equipments, equipmentCount);
 
         foreach (var name in chosenNames)
         {
