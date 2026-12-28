@@ -82,7 +82,7 @@ public static class ProposalSeeder
                 WindowEnd = windowEnd,
                 ResponseDeadline = scenario.DeadlinePassedDaysAgo is { } daysAgo
                     ? now.AddDays(-daysAgo)
-                    : ProposalPolicy.DefaultResponseDeadline(createdAt, windowEnd),
+                    : ProposalPolicy.DefaultResponseDeadline(createdAt, windowStart, windowEnd),
                 Status = scenario.Status,
                 LinkUrl = scenario.LinkUrl,
                 CreatedBy = organizer.Id,
