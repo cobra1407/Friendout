@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { ExternalLink, MapPin, MessageCircle, Users } from 'lucide-react';
 import { type Activity } from '@/features/activity/types/activity.type';
 import { LocalisationType } from '@/features/localisation/types/localisation.type';
-import { getLocalisationDisplayText } from '@/lib/maps';
+import { generateGoogleMapsUrl, getLocalisationDisplayText } from '@/lib/maps';
 import { openExternalUrl, toSafeHttpUrl } from '@/lib/safeUrl';
 import { formatTime } from '@/lib/utils/date.utils';
 import defaultActivityImage from '@/assets/images/default-activity-card.webp';
@@ -31,7 +31,7 @@ export default function ActivityCard({ activity, onViewDetails }: ActivityCardPr
 
     const openInMaps = (e: React.MouseEvent) => {
         e.stopPropagation();
-        openExternalUrl(activity.localisation?.mapLink);
+        openExternalUrl(mapsUrl);
     };
 
     const localisationData = activity.localisation ?? null;
@@ -39,7 +39,11 @@ export default function ActivityCard({ activity, onViewDetails }: ActivityCardPr
     const safeVirtualUrl = toSafeHttpUrl(localisationData?.virtualUrl);
     const localisationDisplayText = getLocalisationDisplayText(activity.localisation);
     const isVirtual = localisationData?.type === LocalisationType.Virtual;
-    const isGoogleMapsLink = localisationData?.type === LocalisationType.MapLink || !!localisationData?.mapLink;
+    // A stored Maps link wins; a plain postal address gets a Google Maps search.
+    const address = localisationData?.address?.trim();
+    const mapsUrl = isVirtual
+        ? undefined
+        : toSafeHttpUrl(localisationData?.mapLink) ?? (address ? generateGoogleMapsUrl(address) : undefined);
     const subActivitiesCount = activity.subActivities?.length || 0;
     const maxParticipants = activity.maxParticipants ?? null;
     const confirmedParticipants = activity.nbConfirmedParticipants ?? 0;
@@ -121,7 +125,7 @@ export default function ActivityCard({ activity, onViewDetails }: ActivityCardPr
                             {getTranslation('activity.virtual_place')}
                         </Badge>
                     )}
-                    {isGoogleMapsLink && (
+                    {mapsUrl && (
                         <Button
                             variant="ghost"
                             size="sm"
