@@ -75,12 +75,14 @@ export function ConfirmDateModal({ proposal, suggestion, onClose }: ConfirmDateM
     const canSubmit =
         !!startAt && !isPast && !descriptionMissing && !localisationMissing && !capTooLow && !subActivityIncomplete;
 
-    const handleSubmit = (event: React.FormEvent) => {
+    const handleSubmit = async (event: React.FormEvent) => {
         event.preventDefault();
         if (!startAt || !canSubmit) return;
 
-        convert.mutate(
-            {
+        // mutateAsync, not mutate callbacks: the real-time "ProposalChanged" event can unmount this
+        // modal before the response arrives, and React Query then skips the callbacks given to mutate.
+        try {
+            const activity = await convert.mutateAsync({
                 date: suggestion.date,
                 startAt,
                 description: needsDescription ? description.trim() : undefined,
@@ -89,15 +91,12 @@ export function ConfirmDateModal({ proposal, suggestion, onClose }: ConfirmDateM
                 maxParticipants: maxParticipants === "" ? undefined : Number(maxParticipants),
                 requiredEquipmentNames: equipment,
                 subActivities: subActivities.map((sub) => ({ ...toSubActivityFields(sub), id: null })),
-            },
-            {
-                onSuccess: (activity) => {
-                    toast.success(getTranslation("proposal.convert_success"));
-                    navigate(`/activities/${activity.id}`);
-                },
-                onError: (error) => toast.error(getProposalErrorMessage(error)),
-            },
-        );
+            });
+            toast.success(getTranslation("proposal.convert_success"));
+            navigate(`/activities/${activity.id}`);
+        } catch (error) {
+            toast.error(getProposalErrorMessage(error));
+        }
     };
 
     return (
